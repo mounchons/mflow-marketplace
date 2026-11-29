@@ -27,7 +27,7 @@ Checklist:
 - **Containers and environments:** Docker for every service; the compose files in `deploy/`: `compose.yml` with the apps, starting with `name: <project>` so every container and volume is grouped under the project in Docker, and `compose.local.yml` with the database for local work and testing (on a free port rather than the default one, so it does not clash with another project), `COMPOSE_FILE` in the root `.env` choosing the files, so `docker compose up` at the root starts both on a developer's machine and `compose.yml` alone against the server's own database on a server; one folder per environment under `deploy/` for what differs (proxy config, the server's `.env.example`); multi-stage Dockerfiles (for .NET, `mcr.microsoft.com/dotnet/sdk` to build and `aspnet` to run); environments (dev, UAT, production) and where each runs (the customer's server, a cloud); reverse proxy and HTTPS; secrets (`.env` at the root, never in git, left out of images by `.dockerignore`); CI/CD only when the user asks for it in this project (until then the whole suite runs on the developer's machine with `/mflow:test`; propose no pipeline).
 - **Tests:** unit (xUnit for .NET, Vitest for the web), integration against a real database (Testcontainers), E2E (Playwright), the assertion library.
 - **Licences: open source and free is the rule, and it is checked, not assumed.** For every package and container image chosen (NuGet, npm, Docker), verify its current licence for the pinned version at decision time and record it in the libraries table. Licences change between major versions: MediatR, AutoMapper and FluentAssertions moved to commercial licences, EPPlus needs a paid licence for commercial use, QuestPDF is free only under its community terms, and Redis changed its licence (Valkey is the BSD-licensed fork). A paid or non-open-source choice needs the user's explicit decision (D) with the cost stated.
-- **Core now, extras from evidence.** Every extra (a cache such as Redis or Valkey, a message queue such as RabbitMQ, a job scheduler such as Hangfire or Quartz.NET, search, real-time with SignalR, object storage, observability with OpenTelemetry) gets exactly one outcome: **now**, when a cited need requires it (volume, a response-time target, jobs in scope, several instances sharing state); **later**, with the trigger that brings it in and what is prepared now so adding it is cheap (for example an `ICacheService` over the in-memory cache, or an outbox table before a queue); or **not needed**. Nothing is added "just in case".
+- **Core now, extras from evidence.** Every extra (a cache such as Redis or Valkey, a message queue such as RabbitMQ, a job scheduler such as Hangfire or Quartz.NET, search, real-time with SignalR, object storage, observability with OpenTelemetry) gets exactly one outcome: **now**, when a cited need requires it (volume, a response-time target, jobs in scope, several instances sharing state); **later**, with the trigger that brings it in and what is prepared now so adding it is cheap (for example an `ICacheService` over the in-memory cache, or an outbox table before a queue); or **not needed**. Nothing is added "just in case". A list or search screen that many users keep open and read all day (the sources or the old system say the database cannot keep up with its reads) is the trigger for the topic `read-model` (pack `read-model`): name the screen, add the topic to the agenda, and leave the Redis and RabbitMQ choices to that doc.
 
 Suggested shapes for section 3:
 
@@ -330,6 +330,18 @@ Pack: `jobs` (how jobs run, retry, what a run records, the monitor screen; the l
 - Does it run in the API process or in a separate worker?
 
 Visuals: a table of jobs, schedules and owners is usually enough.
+
+## read-model: busy list screens read from Redis
+
+Pack: `read-model` (the database stays the source of truth; a save writes an outbox row in the same transaction; RabbitMQ carries the event; a consumer updates Redis by version; the list reads Redis).
+
+- Which screens: the list or search screens many users keep open, with the evidence (users at once, how often they reload, the database load the old system shows).
+- For each screen: the fields it shows, filters and sorts (only these go into Redis), and the data-scope fields of access-control.
+- How fresh the list must be after a save, and how open pages hear of a change (the push channel of the project).
+- What the list does while Redis is down: read the database with a smaller page, or say the list is not available.
+- Who watches the pipeline and who may rebuild the read model or send dead-lettered events back.
+
+Visuals: a `flowchart LR` of save → database + outbox → relay → RabbitMQ → consumer → Redis → list, with the rebuild job from the database to Redis dashed.
 
 ## import-export-print
 

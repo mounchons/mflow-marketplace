@@ -53,14 +53,16 @@ test("every shipped pack passes its check", () => {
   assert.ok(r.json.checked.length >= 5, `packs checked: ${r.json.checked.join(", ")}`);
 });
 
-test("the shipped packs are the core thirteen, each topic served by one pack", () => {
+test("the shipped packs are the core fourteen, each topic served by one pack", () => {
   p = project();
   const r = run(p, "packs.mjs", ["list"]);
   assert.equal(r.status, 0, r.stderr);
   const byName = Object.fromEntries(r.json.packs.map((x) => [x.name, x]));
-  for (const n of ["audit", "auth", "users", "permission", "mail", "settings", "api", "upload", "shell", "foundation", "jobs", "import-export", "integration"]) assert.ok(byName[n], `${n} missing`);
+  for (const n of ["audit", "auth", "users", "permission", "mail", "settings", "api", "upload", "shell", "foundation", "jobs", "import-export", "integration", "read-model"]) assert.ok(byName[n], `${n} missing`);
   assert.deepEqual(byName.foundation.topics, ["tech-stack", "code-structure"]);
   assert.deepEqual(byName.auth.topics, ["sign-in"]);
+  assert.deepEqual(byName["read-model"].topics, ["read-model"]);
+  assert.deepEqual(byName["read-model"].requires, ["jobs"]);
   assert.deepEqual(byName.permission.topics, ["access-control"]);
   assert.deepEqual(byName.settings.topics, ["system-settings"]);
   assert.ok(byName.auth.requires.includes("settings"), "auth values live on the settings page");

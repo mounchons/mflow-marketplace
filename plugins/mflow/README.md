@@ -29,7 +29,7 @@ claude --plugin-dir ./mflow-marketplace/plugins/mflow
 
 ตรวจความถูกต้องหลังแก้ไฟล์: `claude plugin validate ./plugins/mflow`
 
-## คำสั่ง (v0.64)
+## คำสั่ง (v0.65)
 
 ไม่แน่ใจว่าใช้คำสั่งไหน: `/mflow:help <สถานการณ์>` ทุกคำสั่งจบด้วยสรุปว่าอะไรเปลี่ยน กับคำสั่งถัดไปหนึ่งคำสั่ง (เขียนลงส่วน Now ของ STATUS.md ด้วย)
 
@@ -49,6 +49,7 @@ claude --plugin-dir ./mflow-marketplace/plugins/mflow
 | | `/mflow:screen <ชื่อ> <สิ่งที่ต้องการ>` | สร้าง/ปรับหน้าจอจาก kit + ข้อมูล JSON กลาง รายการเปิดรายละเอียดของแถวใน `QuickView` (Dialog หรือ SidePanel) โดยไม่เปลี่ยนหน้า |
 | | `/mflow:review-notes @โน้ต` | คัดแยกผลทดสอบหรือรีวิว + สรุปสิ่งที่ตกลง (+ ร่างอีเมลแจ้งผู้เกี่ยวข้องถ้าต้องการ) |
 | | `/mflow:style [<คำของคุณ> | learn <path> | explain [<หัวข้อ>] | use]` | (0.64) แนวทางออกแบบของคุณที่ใช้ทุก project (วางหน้า, เชื่อมหน้า, list, form, master data, สิทธิ์, ตั้งชื่อ) เก็บใน Tamra space `design-style`: บอกเอง, เรียนรู้จาก project เก่า, ให้ Claude อธิบายความเข้าใจกลับ, `use` คัดลอกลง `docs/style/` ให้ theme, screen, discuss ทำตามโดยไม่ถาม |
+| | แพ็ก `read-model` | (0.65) หน้า list ที่คนเปิดพร้อมกันมากและอ่านตลอด อ่านจาก Redis: บันทึกลงฐานข้อมูลพร้อม outbox ใน transaction เดียว → RabbitMQ → consumer อัปเดต Redis ตาม version; `/mflow:discuss tech-stack` ชี้ไป topic `read-model` เมื่อเจอหน้าแบบนี้ |
 | โลจิก | `/mflow:hotspot [<ไอเดีย> \| <slug> [TASK-ID [คำตอบ]]]` | chart และแก้กฎใหญ่ทีละตั๋ว → graduate เป็น OpenSpec change จบแต่ละตั๋วบอก readiness bar ตั๋วถัดไป และคำสั่งถัดไป ตั๋ว `ask` ตอบในคำสั่งได้ |
 | | `/mflow:golden @xlsx <slug>` | Excel จริงของลูกค้า → golden data + unit test ตาม stack (xUnit สำหรับ .NET) |
 | ขอบเขต | `/mflow:change-request <คำขอ>` | จัดประเภท defect / clarification / new scope, ประเมินและบันทึกผลกระทบ แล้วทำต่อเมื่อคุณสั่ง (ร่างตอบลูกค้าเมื่อขอ) |
@@ -243,7 +244,7 @@ mflow/
 │   ├─ packs.mjs           ← แพ็ก business logic: list, check, selected, use (แพ็กที่โปรเจกต์เลือกใน .mflow/config.json)
 │   └─ context-pack.mjs    ← รวมไฟล์เป็นไฟล์เดียวให้ chat UI
 ├─ skills/<คำสั่ง>/SKILL.md (+ references/, assets/)
-├─ packs/<ชื่อ>/           ← แพ็ก business logic (13 แพ็ก) + stack/dotnet.md รูปแบบใน packs/README.md
+├─ packs/<ชื่อ>/           ← แพ็ก business logic (14 แพ็ก) + stack/dotnet.md รูปแบบใน packs/README.md
 └─ templates/              ← ไฟล์ที่ init วางลงโปรเจกต์
 ```
 

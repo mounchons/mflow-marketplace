@@ -34,7 +34,7 @@ Only the user writes these markers.
 
 The doc is written in Thai for the user and addresses them as คุณ. Status lives only in its frontmatter: `draft`, `approved`, `superseded` or `dropped`.
 
-The user's design style: when `docs/style/` exists (`/mflow:style use`), a decision it answers gets that answer with `(ตามแนวทาง DST-<n> G<k>)` as the user's own, not a question; a decision it does not cover is asked as usual.
+The user's design style: when `docs/style/` exists (`/mflow:style use`), a decision it answers gets that answer with `(ตามแนวทาง DST-<n> G<k>)` as the user's own, not a question; a decision it does not cover is asked as usual. Without `docs/style/`, the central style is not used: the project's existing screens answer what they show.
 
 ## Mode: no arguments → overview
 

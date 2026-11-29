@@ -86,6 +86,7 @@ Later, when needed: TODO (each extra with the trigger that brings it in, e.g. a 
 | Briefs for other AI tools / their results | `.mflow/briefs/`, `docs/ai/inbox/` | `/mflow:delegate`, `/mflow:assess` |
 | Analyses, designs and challenges from several AI tools (optional) | `docs/ai/analysis/`, `docs/ai/design/`, `docs/ai/challenge/` | `/mflow:analyze`, `/mflow:design`, `/mflow:challenge` |
 | How code is written here: the rules every tool follows and every review checks | `docs/standards/coding.md` (`STD-<nn>`) | Claude, from approved discussions and the user's word |
+| The user's design style for screens (layout, linking, lists, forms, master data, permissions, approvals); no folder means this project follows its own screens | `docs/style/` (`DST-PAT-<n> G<k>`), index `docs/style/README.md` | `/mflow:style` |
 | Where we are right now | `STATUS.md` | every session |
 | Proof that behaviour works | the tests folder of the approved code-structure doc (`src/tests/` by default, never inside an app or layer project); UI unit and E2E tests where `## Stack` says | test projects |
 
@@ -95,7 +96,7 @@ Commit each finished piece of work without asking, its files added by name (neve
 <!-- Claude Code does this automatically through mflow hooks; Codex follows this text. -->
 
 ## Working as a tool other than Claude Code
-If you were given a brief in `.mflow/briefs/`, it is your contract: stay in its scope and boundaries, work only on the branch it names, and give your report as your final message in exactly the format of its Output section, starting with `Understanding` and `Files read`. Edit no files unless the brief's mode is `code`; in `code` mode, write the code to `docs/standards/coding.md`. What the brief says not to open outranks the session ritual above (a review brief keeps `STATUS.md` closed). Claude verifies every report before anything is merged.
+If you were given a brief in `.mflow/briefs/`, it is your contract: stay in its scope and boundaries, work only on the branch it names, and give your report as your final message in exactly the format of its Output section, starting with `Understanding` and `Files read`. Edit no files unless the brief's mode is `code`; in `code` mode, write the code to `docs/standards/coding.md`, and screens to `docs/style/` when it exists. What the brief says not to open outranks the session ritual above (a review brief keeps `STATUS.md` closed). Claude verifies every report before anything is merged.
 
 ## Branches and worktrees
 - `/opsx:apply` started on `main` first puts the change on its own branch `feat/<change>`; on any other branch it stays there. A proposal is committed on main before its branch or worktree is made. Once apply has committed the change on `feat/<change>`, that branch is pushed like every commit (`git push -u origin feat/<change>`), so the work is kept off this machine: no pull request, and the merge still waits for the user's yes. Once the user has answered the questions that plan a change, its proposal goes straight into apply without asking, since apply works on that branch.
@@ -114,6 +115,7 @@ A task or change is done when its acceptance criteria are covered by tests that 
 
 ## Conventions
 - Code follows `docs/standards/coding.md`: read it before writing code, in any tool. Its rules live there, not here.
+- Screens follow `docs/style/` when it exists: pick the topic files from its README before building a screen, in any tool. An existing screen keeps its own way unless the task says otherwise; without `docs/style/`, follow this project's existing screens.
 <!-- Only what differs from the stack's defaults or cannot be inferred from the code. -->
 - TODO
 

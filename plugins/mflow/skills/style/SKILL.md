@@ -1,6 +1,6 @@
 ---
 name: style
-description: The user's own design style across projects (how pages are laid out and linked, lists, forms, master data, permissions, approvals, reports, naming), kept in Tamra space design-style. Take it from the user's words, learn it from old projects, explain it back for correction, and copy it into this project's docs/style/ for theme, screen, discuss and propose to follow.
+description: The user's own design style across projects (how pages are laid out and linked, lists, forms, master data, permissions, approvals, reports, naming), kept in Tamra space design-style. Take it from the user's words, learn it from old projects, explain it back for correction, and copy it into this project's docs/style/ for theme, screen, discuss, propose, apply and review to follow. A project without docs/style/ keeps its own screens.
 disable-model-invocation: true
 argument-hint: "[<the user's words> | learn <path> [<path>…] | explain [<topic>] | check | use]"
 ---
@@ -116,8 +116,19 @@ List the topics with their item code, revision and number of rules; say whether 
 
 ## Used by other steps
 
-`/mflow:theme`, `/mflow:screen`, `/mflow:discuss` and an OpenSpec proposal read `docs/style/` when it exists and follow it
-without asking; when it does not and Tamra answers, run `use` first. Before reading, if Tamra answers, compare each file's
-revision with Tamra's and refresh the older ones. When Tamra does not answer (no MCP, as in a cloud session or a tool run
-without it), use the copy as it is and say so once. In the summary of the work, name the rules followed (`DST-PAT-3 G2`), and
-the ones a customer's spec overrode and why.
+`/mflow:theme`, `/mflow:screen`, `/mflow:discuss`, an OpenSpec proposal and its tasks, `/opsx:apply` by any tool (Codex
+too, through AGENTS.md) and `/mflow:review` read `docs/style/` when it exists and follow it without asking, picking the
+topic files from its README. Only `use`, and `/mflow:init` for a project with no application code yet, create it; no other
+step pulls the style from Tamra.
+
+A project without `docs/style/` does not use the central style: its new and changed screens follow its own existing
+screens. That is how an older project stays as it is, so never run `use` there unless the user asks. Where the style is in
+use, it shapes new screens; an existing screen keeps its own way unless the user asks to bring it to the style, which is a
+change of its own. When the user says a project stops using it ("project นี้ไม่ใช้แนวทางกลาง"), remove `docs/style/` with
+`git rm` and commit.
+
+`use`, `/mflow:init`, `/mflow:discuss` and this skill refresh the copy: when Tamra answers, compare each file's revision
+with Tamra's and refresh the older ones, keeping each `## เฉพาะ project นี้`. A proposal, an apply and a review use the copy as
+committed and never refresh it. When Tamra does not answer (no MCP, as in a cloud session or a tool run without it), use
+the copy as it is and say so once. In the summary of the work, name the rules followed (`DST-PAT-3 G2`), and the ones a
+customer's spec overrode and why.

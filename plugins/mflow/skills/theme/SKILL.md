@@ -21,7 +21,7 @@ Plain `/mflow:theme` when the app does not exist yet (the App shell path in `## 
 
 `/mflow:theme update <what>` follows the kit's current home. If `docs/ui/theme/README.md` says `draft` or `approved`, it edits the preview; `frozen` means the stack kit, and the frozen preview is never edited again.
 
-The user's design style: when `docs/style/` exists (`/mflow:style use`), the app shell, menu, breadcrumb and page patterns follow it without asking; the house style and the customer's CI still decide colors and type.
+The user's design style: when `docs/style/` exists (`/mflow:style use`), the app shell, menu, breadcrumb and page patterns follow it without asking; the house style and the customer's CI still decide colors and type. Without `docs/style/`, the project's own screens and the house style decide, as before.
 
 ## 1. Brand input
 

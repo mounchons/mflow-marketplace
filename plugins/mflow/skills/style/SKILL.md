@@ -39,7 +39,7 @@ Title: the topic, in Thai. Content, in Thai:
 <short, rewritten neutral; never a customer's code pasted whole>
 ```
 
-Give it 3–20 keywords (Thai and English) and the questions it answers. Publish (`publish: true`; the space's review policy
+Give it 3–20 keywords (Thai and English) and the questions it answers. Cite sources as `conversation` (the user's words, with the date) or `manual` with the project and paths read (Tamra takes no `file` source yet). Publish (`publish: true`; the space's review policy
 is none). Before creating, `kb_search` in `design-style` for the topic; update the item that exists instead (`kb_get` for
 its `row_version`, `base_revision_no`, a `change_summary`).
 

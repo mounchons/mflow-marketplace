@@ -628,3 +628,30 @@ test("checks.route.reviewAfterFix: the short review after a fix goes to that too
   assert.equal(jobsOf()["R1.2"].agent, "claude", "the fix's short review goes to reviewAfterFix");
   assert.equal(ok(checks(["next", "--as", "codex", "--kind", "review"])).job, null, "codex does not review its own fix");
 });
+
+// ThawSi 2026-11-29: the batch was cut before the route moved fixes to codex, so its worktree's config.json still said
+// nothing; `done` run in the worktree gave every fix to claude, which no bot runs, and the batch stopped.
+test("a job done in the batch's worktree follows the route on main, not the branch's older copy of config.json", needsGit, () => {
+  repo({ parts: false, config: { route: { review: "codex" } } });
+  merge("add-a");
+  ok(checks(["sync"]));
+  passTest();
+  p.write(".mflow/config.json", JSON.stringify({ version: 1, checks: { route: { test: "any", review: "codex", fix: "codex", reviewAfterFix: "claude" } } }));
+  git(p, "commit", "-qam", "route: codex");
+  const r = ok(checks(["next", "--as", "codex"]));
+  assert.equal(r.job.id, "R1");
+  assert.notEqual(real(r.dir), real(p.root), "the job runs in the batch's worktree");
+  assert.equal(JSON.parse(readIn(r.dir, ".mflow/config.json")).checks.route.fix, undefined, "the worktree keeps the old config");
+  // As an agent runs it there: the worktree is its folder, no CLAUDE_PROJECT_DIR points at main.
+  const inTree = (args) => ok(checks(args, { cwd: r.dir, env: { CLAUDE_PROJECT_DIR: "" } }));
+  assert.deepEqual(inTree(["done", "R1", "--report", reviewReport(r.dir, "add-a", "changes-requested", { tool: "codex" })]).added, ["F1"]);
+  assert.equal(jobsOf().F1.agent, "codex", "the fix goes to route.fix on main");
+  const f = inTree(["next", "--as", "codex", "--kind", "fix"]);
+  assert.equal(f.job.id, "F1");
+  fixCommit(f.dir, "src/add-a.cs");
+  inTree(["done", "F1"]);
+  const t = inTree(["next", "--as", "codex"]);
+  const rel = record(t.dir, "since", { scope: "since abc1234", by: "codex" });
+  assert.deepEqual(inTree(["done", t.job.id, "--record", rel]).added, ["R1.2"]);
+  assert.equal(jobsOf()["R1.2"].agent, "claude", "and its short review to route.reviewAfterFix on main");
+});

@@ -96,7 +96,9 @@ function mainInfo(root) {
 }
 
 export function checksConfig(root) {
-  const user = loadConfig(root).checks;
+  // Read from the main checkout: a batch's worktree holds its branch's copy of .mflow/config.json, as it was when the
+  // batch was cut, so a route the user changed on main later (fix → codex) would be lost on every job done there.
+  const user = loadConfig(worktreeInfo(root)?.main || root).checks;
   if (user !== undefined && (typeof user !== "object" || user === null || Array.isArray(user))) throw new Error(`${MARKER}: "checks" must be an object`);
   const route = { ...DEFAULTS.route, ...(user?.route || {}) };
   for (const [kind, tool] of Object.entries(route)) {
@@ -124,7 +126,7 @@ export function checksConfig(root) {
 }
 
 export function enable(root) {
-  const file = path.join(root, MARKER);
+  const file = path.join(worktreeInfo(root)?.main || root, MARKER);
   const cfg = readJsonFile(file, { allowEmpty: true }) ?? {};
   if (cfg.checks) return { file: MARKER, enabled: true, changed: false };
   cfg.checks = {};

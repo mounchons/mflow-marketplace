@@ -1,6 +1,6 @@
 ---
 name: read-model
-version: 1
+version: 2
 title: หน้า list ที่คนอ่านมาก: read model ใน Redis ผ่าน outbox และ RabbitMQ
 prefix: RM
 requires: [jobs]

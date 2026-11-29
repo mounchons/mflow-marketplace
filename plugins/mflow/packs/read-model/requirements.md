@@ -14,7 +14,7 @@ A save of `{entity}` SHALL write the record and one `outbox_event` row in the sa
 - **THEN** the save succeeds, and its `outbox_event` row waits unsent
 
 ### Requirement: The outbox relay
-A background job SHALL read unsent `outbox_event` rows in `id` order, at most {read-model.relay_batch} at a time, publish each to RabbitMQ, wait for the publisher confirm, and only then set `sent_at`. A row that could not be published SHALL be tried again on a later pass. When no row waits, the relay SHALL look again after {read-model.relay_poll_ms} milliseconds. Sent rows SHALL be deleted {read-model.outbox_retention_days} days after `sent_at`. An event MAY be published more than once. (RM-D03, RM-D04)
+A relay service that runs all the time (not a scheduled job of the catalog of the pack `jobs`) SHALL read unsent `outbox_event` rows in `id` order, at most {read-model.relay_batch} at a time, publish each to RabbitMQ, wait for the publisher confirm, and only then set `sent_at`. A row that could not be published SHALL be tried again on a later pass. When no row waits, the relay SHALL look again after {read-model.relay_poll_ms} milliseconds. A job of the catalog SHALL delete sent rows {read-model.outbox_retention_days} days after `sent_at`. An event MAY be published more than once. (RM-D03, RM-D04)
 
 #### Scenario: The broker comes back
 - **WHEN** RabbitMQ comes back after ten minutes down

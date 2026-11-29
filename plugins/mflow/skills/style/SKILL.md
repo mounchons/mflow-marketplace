@@ -39,9 +39,17 @@ Title: the topic, in Thai. Content, in Thai:
 <short, rewritten neutral; never a customer's code pasted whole>
 ```
 
-Give it 3–20 keywords (Thai and English) and the questions it answers. Cite sources as `conversation` (the user's words, with the date) or `manual` with the project and paths read (Tamra takes no `file` source yet). Publish (`publish: true`; the space's review policy
+Give it 3–20 keywords (Thai and English) and the questions it answers. Cite sources as `conversation` (the user's words, with the date) or `manual` with the project and paths read (Tamra takes no `file` source yet). Send `sources` again on every update: an update without them drops the item's sources. A new section in `section_ops` needs a `client_section_ref`. Publish (`publish: true`; the space's review policy
 is none). Before creating, `kb_search` in `design-style` for the topic; update the item that exists instead (`kb_get` for
 its `row_version`, `base_revision_no`, a `change_summary`).
+
+## Central, and per project
+
+The items in Tamra are the default for every project. A project that does it differently says so in its own copy, not in
+Tamra: when the user says a rule does not hold, or holds differently, for the project at hand ("project นี้ไม่ใช้ข้อ 3",
+"ที่นี่ใช้ modal"), write it under `## เฉพาะ project นี้` of that topic in `docs/style/` and leave the Tamra item as it is; a
+customer's spec that differs is handled the same way. Only words meant for every project ("ต่อไปทุก project…", or said while no
+project is at hand) change Tamra. When it is unclear which the user means, ask once: a) this project only b) every project.
 
 ## What wins
 

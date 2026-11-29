@@ -8,7 +8,7 @@
 //   node bots.mjs usage  [--home <dir>]                              per agent: how much of its window is used, or unknown
 //   node bots.mjs ready  --project <p> --kind sync|test|review|e2e|fix --as <agent> [--home <dir>]   exit 0 when a job can start now
 //   node bots.mjs sync   --project <p> [--home <dir>]                 the sync job: merged changes into a batch, push, draft PR
-//   node bots.mjs due    --kind <k> [--home <dir>]                   a bot's precheck: exit 0 when some project has a <k> job ready
+//   node bots.mjs due    --kind <k> [--home <dir>]                   a bot's precheck: exit 0 when some project has a <k> job ready (first runs cleanup)
 //   node bots.mjs finished --kind <k> [--home <dir>]                 the <k> jobs that ended since the round before, with the model and effort that ran them
 //   node bots.mjs dispatch --kind <k> [--home <dir>]                 a bot's round: start the automation of each project with a job ready
 //   node bots.mjs cleanup                                            close the terminals of finished runs of mflow automations
@@ -710,12 +710,24 @@ export function cleanup(home = null) {
     } catch {}
   }
   const finished = new Set();
+  const startOf = (r) => {
+    const t = new Date(r.startedAt ?? r.createdAt ?? NaN).getTime();
+    return Number.isFinite(t) ? t : null;
+  };
   for (const a of mflowAutomations()) {
     const res = orca(["automations", "runs", "--id", a.id]);
     const runs = res.runs || res;
-    const working = busy.some((s) => s.project === a.project && s.kind === a.kind && s.tool === a.agent);
+    // The run that holds a slot is the last one started before the slot was taken, not the newest: a run started after
+    // it was refused by begin (ThawSi 2026-11-29: runs waited 40 minutes on Codex hooks, so a later run came before the
+    // holder ended). Runs Orca gives no start time: the newest holds it, as before.
+    const holders = new Set();
+    for (const s of busy.filter((x) => x.project === a.project && x.kind === a.kind && x.tool === a.agent)) {
+      const at = new Date(s.at).getTime();
+      const before = runs.map((r, i) => ({ i, t: startOf(r) })).filter((x) => x.t !== null && x.t <= at);
+      holders.add(before.length ? before.reduce((m, x) => (x.t > m.t ? x : m)).i : 0);
+    }
     runs.forEach((r, i) => {
-      if (i === 0 && working) return; // the automation's newest run holds the slot: leave its terminal alone
+      if (holders.has(i)) return; // this run holds the slot: leave its terminal alone
       // dispatch_failed: the agent opened but never took the prompt (it sat at Codex's hook-trust question)
       if (["completed", "failed", "skipped_precheck", "error", "cancelled", "dispatch_failed"].includes(r.status) && r.terminalPtyId) finished.add(r.terminalPtyId);
     });
@@ -1090,6 +1102,12 @@ if (isMain) {
       if (!sel.project) throw new Error("sync: --project <p> is required");
       out = syncProject(home, { project: sel.project });
     } else if (cmd === "due") {
+      // due is each bot's precheck, so it runs every round even when the round itself is skipped (nothing ready, a
+      // slot held): the one place that runs often whatever happens. A run refused by begin calls no end, and a run that
+      // lost its slot's output calls none either; without this their terminals stayed open (ThawSi 2026-11-29).
+      try {
+        cleanup(home);
+      } catch {}
       out = due(home, { kind: opt("--kind") });
       if (!out.ok) {
         process.stderr.write(`${out.reason}\n`);

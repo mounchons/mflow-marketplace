@@ -1,12 +1,13 @@
 // The sync bot (0.62): a change merged into main that waits in pending.md is put in a checks batch and published by a bot,
 // not only by Claude after the merge. A real git project under the OS temp dir; no remote, so publish only says so.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, test } from "node:test";
 import { apply, cleanup, dispatch, due, editArgs, finished, jobOutcome, jobReady, kick, needsYou, mergeDecision, mergeReady, plan, loadConfig, ready, roundWindow, syncProject } from "../plugins/mflow/scripts/bots.mjs";
-import { git, hasGit, project, run } from "./helpers.mjs";
+import { git, hasGit, project, run, SCRIPTS } from "./helpers.mjs";
 
 const needsGit = { skip: !hasGit && "git not installed" };
 const ID = { GIT_AUTHOR_NAME: "mflow-test", GIT_AUTHOR_EMAIL: "test@example.invalid", GIT_COMMITTER_NAME: "mflow-test", GIT_COMMITTER_EMAIL: "test@example.invalid" };
@@ -352,6 +353,52 @@ test("cleanup leaves the terminal of a run that still holds its slot, whatever O
     assert.deepEqual(cleanup(home).closed.map((c) => c.handle), ["t-old"], "the newest run holds the slot; an older one goes");
     fs.writeFileSync(path.join(home, "slots.json"), JSON.stringify({ slots: {} }));
     assert.deepEqual(cleanup(home).closed.map((c) => c.handle).sort(), ["t-old", "t-working"], "with no slot both are finished");
+  } finally {
+    o.cleanup();
+  }
+});
+
+// ThawSi 2026-11-29: runs waited 40 minutes on Codex hooks, so runs started after the one that took the slot were
+// refused by begin and stopped at their prompt. The holder is the last run started before the slot, not the newest.
+test("cleanup keeps the run started last before its slot was taken, and closes runs started after it", () => {
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "mflow-bots-sync-"));
+  fs.writeFileSync(path.join(home, "bots.json"), JSON.stringify({ projects: { P: { path: home, kinds: { fix: { agent: "codex" } } } } }));
+  const t0 = Date.now() - 30 * 60_000;
+  const iso = (min) => new Date(t0 + min * 60_000).toISOString();
+  fs.writeFileSync(path.join(home, "slots.json"), JSON.stringify({ slots: { "P/fix/codex/1": { project: "P", kind: "fix", tool: "codex", at: iso(10.1) } } }));
+  const o = fakeOrca({
+    calls: [],
+    automations: [{ id: "a1", name: "mflow fix P codex" }],
+    runs: {
+      a1: [
+        { status: "completed", terminalPtyId: "pty-refused", startedAt: t0 + 20 * 60_000 },
+        { status: "completed", terminalPtyId: "pty-holder", startedAt: t0 + 10 * 60_000 },
+        { status: "completed", terminalPtyId: "pty-earlier", startedAt: iso(0) },
+      ],
+    },
+    terminals: [{ handle: "t-refused", ptyId: "pty-refused" }, { handle: "t-holder", ptyId: "pty-holder" }, { handle: "t-earlier", ptyId: "pty-earlier" }],
+  });
+  try {
+    assert.deepEqual(cleanup(home).closed.map((c) => c.handle).sort(), ["t-earlier", "t-refused"], "the holder stays; the run after it and the one before go");
+  } finally {
+    o.cleanup();
+  }
+});
+
+// A round whose precheck fails is skipped, so its own cleanup never runs; due is the precheck and runs every round.
+test("the due precheck closes the terminals of finished runs even when no job is ready", () => {
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "mflow-bots-sync-"));
+  fs.writeFileSync(path.join(home, "bots.json"), JSON.stringify({ projects: { P: { path: home, kinds: { fix: { agent: "codex" } } } } }));
+  const o = fakeOrca({
+    calls: [],
+    automations: [{ id: "a1", name: "mflow fix P codex" }],
+    runs: { a1: [{ status: "completed", terminalPtyId: "pty-done", startedAt: Date.now() - 60_000 }] },
+    terminals: [{ handle: "t-done", ptyId: "pty-done" }],
+  });
+  try {
+    const r = spawnSync(process.execPath, [path.join(SCRIPTS, "bots.mjs"), "due", "--home", home, "--kind", "fix"], { encoding: "utf8", env: { ...process.env, CODEX_HOME: path.join(home, "none") } });
+    assert.equal(r.status, 1, "no job is ready");
+    assert.deepEqual(o.calls().filter((c) => c[1] === "close"), [["terminal", "close", "--terminal", "t-done", "--tab"]]);
   } finally {
     o.cleanup();
   }

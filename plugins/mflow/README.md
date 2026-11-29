@@ -29,7 +29,7 @@ claude --plugin-dir ./mflow-marketplace/plugins/mflow
 
 ตรวจความถูกต้องหลังแก้ไฟล์: `claude plugin validate ./plugins/mflow`
 
-## คำสั่ง (v0.65)
+## คำสั่ง (v0.66)
 
 ไม่แน่ใจว่าใช้คำสั่งไหน: `/mflow:help <สถานการณ์>` ทุกคำสั่งจบด้วยสรุปว่าอะไรเปลี่ยน กับคำสั่งถัดไปหนึ่งคำสั่ง (เขียนลงส่วน Now ของ STATUS.md ด้วย)
 
@@ -50,6 +50,7 @@ claude --plugin-dir ./mflow-marketplace/plugins/mflow
 | | `/mflow:review-notes @โน้ต` | คัดแยกผลทดสอบหรือรีวิว + สรุปสิ่งที่ตกลง (+ ร่างอีเมลแจ้งผู้เกี่ยวข้องถ้าต้องการ) |
 | | `/mflow:style [<คำของคุณ> | learn <path> | explain [<หัวข้อ>] | check | use]` | (0.64) แนวทางออกแบบของคุณที่ใช้ทุก project (วางหน้า, เชื่อมหน้า, list, form, master data, สิทธิ์, ตั้งชื่อ) เก็บใน Tamra space `design-style`: บอกเอง, เรียนรู้จาก project เก่า, ให้ Claude อธิบายความเข้าใจกลับ, `use` คัดลอกลง `docs/style/` ให้ theme, screen, discuss ทำตามโดยไม่ถาม; (0.65.1) `check` ตรวจทานทุกหัวข้อ: ข้อที่ขัดกันเอง ขัดกับแพ็กของ mflow สถานะที่ไม่ตรง หัวข้อที่ต่อท้าย |
 | | แพ็ก `read-model` | (0.65) หน้า list ที่คนเปิดพร้อมกันมากและอ่านตลอด อ่านจาก Redis: บันทึกลงฐานข้อมูลพร้อม outbox ใน transaction เดียว → RabbitMQ → consumer อัปเดต Redis ตาม version; `/mflow:discuss tech-stack` ชี้ไป topic `read-model` เมื่อเจอหน้าแบบนี้ |
+| | แพ็ก `jobs` รุ่น 2 | (0.66) งานหนึ่งมีหลายรอบได้ (เช่น กลางวันทุก 5 นาที กลางคืนทุกชั่วโมง) และ Hangfire เป็นตัวรันหลักตามฐานข้อมูลของ project; ตาราง `job_run` ยังตัดสินการรันทีละรอบ |
 | โลจิก | `/mflow:hotspot [<ไอเดีย> \| <slug> [TASK-ID [คำตอบ]]]` | chart และแก้กฎใหญ่ทีละตั๋ว → graduate เป็น OpenSpec change จบแต่ละตั๋วบอก readiness bar ตั๋วถัดไป และคำสั่งถัดไป ตั๋ว `ask` ตอบในคำสั่งได้ |
 | | `/mflow:golden @xlsx <slug>` | Excel จริงของลูกค้า → golden data + unit test ตาม stack (xUnit สำหรับ .NET) |
 | ขอบเขต | `/mflow:change-request <คำขอ>` | จัดประเภท defect / clarification / new scope, ประเมินและบันทึกผลกระทบ แล้วทำต่อเมื่อคุณสั่ง (ร่างตอบลูกค้าเมื่อขอ) |

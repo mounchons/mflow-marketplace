@@ -10,10 +10,10 @@ One row per catalog job, written by the start-up step (JOB-D19) and by the sched
 |---|---|---|
 | code | text | primary key, the job's code in the catalog, lower-case letters and `_` |
 | kind | text | `Recurring` or `OneOff` |
-| schedule | text | five-field cron in `{system_time_zone}`; empty for a one-off job and for a queue line whose period its owning pack sets in seconds |
+| schedule_kind | text | `Schedules` for a recurring job whose schedules are rows of `job_schedule`; `Period` for a queue line whose period its owning pack sets in seconds; empty for a one-off job |
 | schedule_editable | bool | false for a job whose schedule its owning pack sets |
 | enabled | bool | the switch of JOB-D17; true by default |
-| next_run_at | timestamptz | next start of a recurring job that is on, UTC; empty when off, one-off or a queue line |
+| next_run_at | timestamptz | next start of a recurring job that is on: the nearest occurrence of its schedules that are on, UTC; empty when off, one-off or a queue line |
 | last_checked_at | timestamptz | when the timer last looked at this job, also when the run had nothing to do (JOB-D10) |
 | consecutive_failures | int | from 0; raised by a run that ends Failed or Interrupted by a dead process, set to 0 by a Succeeded run (JOB-D14) |
 | alerted_at | timestamptz | when the alert of the current failures was queued; emptied by a Succeeded run |
@@ -21,6 +21,24 @@ One row per catalog job, written by the start-up step (JOB-D19) and by the sched
 | version | int | raised by every save from the screen; a stale save answers 409 (AUDIT-D10) |
 | created_at, created_by | timestamptz, uuid | System for the start-up step (audit) |
 | updated_at, updated_by | timestamptz, uuid | who saved the schedule or the switch last (audit) |
+
+## job_schedule
+
+One row per schedule of a recurring job (JOB-D03), at most `jobs.max_schedules` per job. Written by the start-up step from the catalog's defaults the first time only, then by the schedule screen. Saved with its job's `version` (a save replaces the job's schedules as one list).
+
+| Column | Type | Rule |
+|---|---|---|
+| id | uuid | primary key; with the job code it names the runner's recurring job (`<job code>:<id>`) |
+| job_code | text | FK `job_definition.code` |
+| form | text | `EveryMinutes`, `Daily` or `MonthDays`; `Other` for a cron no form reads, kept as it is |
+| every_minutes | int | `EveryMinutes` only: one of `jobs.interval_minutes` |
+| from_hour, to_hour | int | `EveryMinutes` only: the window in whole hours 0–23, `to_hour` excluded, may cross midnight; both empty for the whole day. Windows of one job's `EveryMinutes` rows SHALL not overlap |
+| hours | int[] | `Daily` and `MonthDays`: one or more hours 0–23 |
+| minute | int | `Daily` and `MonthDays`: 0–59 |
+| from_day, to_day | int | `MonthDays` only: 1–31, `to_day` from `from_day` |
+| cron | text | five-field cron in `{system_time_zone}`, worked out from the form; the form's own text for `Other` |
+| enabled | bool | the schedule's own switch (JOB-D17); true by default |
+| sort | int | the order on the screen |
 
 ## job_run
 

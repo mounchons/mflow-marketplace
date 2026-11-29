@@ -1,6 +1,6 @@
 # jobs: requirements
 
-How background work runs: which work leaves the request, the catalog of jobs, schedules, one run at a time, retries, what a run records, the screen and alerts. Example people: `admin01` holds `{job_manage_key}`; `viewer01` holds `{job_view_key}` only; `clerk01` holds neither. Example jobs: `purge_sessions` (daily, set by the sign-in pack), `send_mail` (every minute, set by the e-mail pack), `sales_summary` (a project's own recurring job), `export_orders` (a one-off job queued by a request). The values below are the defaults of `params.md`.
+How background work runs: which work leaves the request, the catalog of jobs, schedules, one run at a time, retries, what a run records, the screen and alerts. Example people: `admin01` holds `{job_manage_key}`; `viewer01` holds `{job_view_key}` only; `clerk01` holds neither. Example jobs: `purge_sessions` (daily, set by the sign-in pack), `send_mail` (every minute, set by the e-mail pack), `sales_summary` (a project's own recurring job), `pull_orders` (a project's recurring job with a day and a night schedule), `export_orders` (a one-off job queued by a request). The values below are the defaults of `params.md`.
 
 ### Requirement: Work that leaves the request
 A request SHALL not do work that may take longer than {jobs.request_wait_seconds} seconds, that calls another system or sends e-mail, or that works over many records. Such work SHALL run as a background job: the request SHALL save what the user asked for, queue the job, and answer at once. A pack that owns a job MAY name an exception, such as a test button that must answer in the same call. (JOB-D01)
@@ -32,19 +32,27 @@ When the sign-in, e-mail or upload pack is selected, each job it names SHALL be 
 - **THEN** the e-mail pack's retry of that e-mail applies, and the run of `send_mail` is not retried
 
 ### Requirement: Schedules are stored and edited without a deploy
-A recurring job's schedule and switch SHALL be read from its `job_definition` row. The default SHALL be the catalog's, written only when the row is created. A holder of `{job_manage_key}` SHALL set a schedule at `PUT {api_prefix}/jobs/<code>/schedule` in one of these forms; the switch `enabled` MAY be sent alone. A save SHALL apply from the next occurrence without a restart.
+A recurring job's schedules SHALL be read from its `job_schedule` rows and its switch from its `job_definition` row. The defaults SHALL be the catalog's, written only when the rows are created. A holder of `{job_manage_key}` SHALL set the job's schedules at `PUT {api_prefix}/jobs/<code>/schedules` as one list of at most {jobs.max_schedules} schedules, each in one of these forms with its own `enabled`; the job's switch `enabled` MAY be sent alone. A save SHALL apply from the next occurrence without a restart. The job's next run SHALL be the nearest occurrence of its schedules that are on.
 
 | Form | Values | Stored as | Reads |
 |---|---|---|---|
-| every N minutes | N from {jobs.interval_minutes} | `*/N * * * *` | Every N min · ทุก N นาที |
+| every N minutes | N from {jobs.interval_minutes}, and a window of whole hours from–to that may cross midnight, or none for the whole day | `*/N * * * *`, or `*/N h1-h2 * * *` with the hours of the window | Every N min · ทุก N นาที; Every N min 07:00–19:00 · ทุก N นาที 07:00–19:00 |
 | daily | one or more hours 0–23 and one minute 0–59 | `m h1,h2 * * *` | Daily 02:10, 12:10 · ทุกวัน 02:10, 12:10 |
 | days of the month | a first day 1–31, a last day from the first to 31, one or more hours and one minute | `m h d1-d2 * *` | Days 25–31 of the month, 02:00 · วันที่ 25–31 ของเดือน 02:00 |
 
-A form outside the table SHALL answer 400 `VALIDATION_FAILED` naming the field; a form sent for a job whose schedule is not editable SHALL answer 409 `JOB_SCHEDULE_FIXED`; a save from a stale version SHALL answer 409 `JOB_CHANGED`; an unknown code SHALL answer 404 `NOT_FOUND`; a caller without `{job_manage_key}` SHALL get 403 `ACCESS_DENIED`. A run going while its schedule changes SHALL finish. (JOB-D03)
+A form outside the table, more than {jobs.max_schedules} schedules, or windows of two every-N-minutes schedules of the job that overlap SHALL answer 400 `VALIDATION_FAILED` naming the schedule and the field; a form sent for a job whose schedule is not editable SHALL answer 409 `JOB_SCHEDULE_FIXED`; a save from a stale version SHALL answer 409 `JOB_CHANGED`; an unknown code SHALL answer 404 `NOT_FOUND`; a caller without `{job_manage_key}` SHALL get 403 `ACCESS_DENIED`. A run going while its schedule changes SHALL finish. (JOB-D03)
 
 #### Scenario: A new daily time
 - **WHEN** `admin01` saves `sales_summary` as daily at hours 6 and 18, minute 30
 - **THEN** the stored schedule is `30 6,18 * * *`, the next run moves to the coming 06:30 or 18:30, and no restart is needed
+
+#### Scenario: Day and night
+- **WHEN** `admin01` saves `pull_orders` with every 5 minutes 07:00–19:00 and every 60 minutes 19:00–07:00
+- **THEN** both schedules are stored, the job runs every 5 minutes in the day and every hour at night, and its next run is the nearer of the two
+
+#### Scenario: Windows that overlap
+- **WHEN** a save holds every 5 minutes 07:00–19:00 and every 10 minutes 18:00–22:00 for the same job
+- **THEN** the answer is 400 `VALIDATION_FAILED` naming the second schedule's window, and nothing is saved
 
 #### Scenario: Every 7 minutes
 - **WHEN** a save asks for every 7 minutes and 7 is not in {jobs.interval_minutes}
@@ -86,6 +94,10 @@ A job SHALL have at most one `job_run` row in `Queued` or `Running`, per `subjec
 #### Scenario: One-off queued twice
 - **WHEN** `clerk01` presses Export twice for the same order filter while the first run is `Queued`
 - **THEN** both answers name the same run, and one job runs
+
+#### Scenario: Two schedules of one job at the same minute
+- **WHEN** `pull_orders` has a daily 00:00 schedule and an hourly schedule, and midnight comes
+- **THEN** one run starts, and one row is written for 00:00
 
 #### Scenario: Different jobs at the same time
 - **WHEN** `purge_sessions` and `sales_summary` are due at the same time
@@ -173,7 +185,7 @@ A daily purge SHALL delete `job_run` rows that ended more than {jobs.run_retenti
 - **THEN** the row stays
 
 ### Requirement: The list of jobs and their runs
-`GET {api_prefix}/jobs` SHALL answer a holder of `{job_view_key}` with the jobs in catalog order, leaving out retired jobs. Each job SHALL carry its code and names, its kind, its schedule text in English and Thai, or the stored schedule as it stands when it has another form, whether it is on, its latest run with status, start, end, duration, counts and error text, its next run, its failure count, and whether the caller may manage it. A recurring job that is on and whose next run passed more than five times {jobs.tick_seconds} seconds ago SHALL be marked `Late`. `GET {api_prefix}/jobs/<code>/runs` SHALL answer that job's runs, newest first, paged with `items` and `total`, and `GET {api_prefix}/jobs/<code>/runs/<run id>` one run. A caller without `{job_view_key}` SHALL get 403 `ACCESS_DENIED`, and an unknown code or run 404 `NOT_FOUND`. A job library's own dashboard SHALL not be reachable by users. (JOB-D12)
+`GET {api_prefix}/jobs` SHALL answer a holder of `{job_view_key}` with the jobs in catalog order, leaving out retired jobs. Each job SHALL carry its code and names, its kind, the text of each of its schedules in English and Thai, or a stored schedule as it stands when it has another form, whether it is on, its latest run with status, start, end, duration, counts and error text, its next run, its failure count, and whether the caller may manage it. A recurring job that is on and whose next run passed more than five times {jobs.tick_seconds} seconds ago SHALL be marked `Late`. `GET {api_prefix}/jobs/<code>/runs` SHALL answer that job's runs, newest first, paged with `items` and `total`, and `GET {api_prefix}/jobs/<code>/runs/<run id>` one run. A caller without `{job_view_key}` SHALL get 403 `ACCESS_DENIED`, and an unknown code or run 404 `NOT_FOUND`. A job library's own dashboard SHALL be reachable only by holders of `{job_manage_key}`, through the system's own authorization, and SHALL not stand in for the job screen. (JOB-D12)
 
 #### Scenario: A job that has not run
 - **WHEN** `viewer01` reads the list before `sales_summary` has ever run
@@ -192,7 +204,7 @@ A daily purge SHALL delete `job_run` rows that ended more than {jobs.run_retenti
 - **THEN** the answer is 403 `ACCESS_DENIED`
 
 ### Requirement: Job screen
-The web SHALL show the job screen to holders of `{job_view_key}`: a strip of counts, a warning band while any job has reached the alert count, the table of jobs, and the history of a job. The Run and Edit buttons SHALL show only to holders of `{job_manage_key}`. Run SHALL open a confirmation that states what the job does and that the caller's name is recorded, and a job that is running SHALL be shown and not startable. Edit SHALL open the schedule form, or the switch alone when the schedule is not editable, and switching off SHALL warn of the job's effect first. While a job runs the table SHALL refresh by itself. Dates and times SHALL be shown in {system_time_zone}. Without `{job_view_key}` the menu item SHALL be absent, and the direct address SHALL show the no-access panel and fetch nothing. (JOB-D12, JOB-D13, JOB-D17)
+The web SHALL show the job screen to holders of `{job_view_key}`: a strip of counts, a warning band while any job has reached the alert count, the table of jobs, and the history of a job. The Run and Edit buttons SHALL show only to holders of `{job_manage_key}`. Run SHALL open a confirmation that states what the job does and that the caller's name is recorded, and a job that is running SHALL be shown and not startable. Edit SHALL open the schedule form, which lists the job's schedules with add, remove and a switch per schedule, or the job's switch alone when the schedule is not editable, and switching off SHALL warn of the job's effect first. While a job runs the table SHALL refresh by itself. Dates and times SHALL be shown in {system_time_zone}. Without `{job_view_key}` the menu item SHALL be absent, and the direct address SHALL show the no-access panel and fetch nothing. (JOB-D12, JOB-D13, JOB-D17)
 
 #### Scenario: A view-only user
 - **WHEN** `viewer01` opens the job screen
@@ -278,7 +290,7 @@ Rows of `job_run` and the job's own saves of `job_definition` SHALL write no Act
 - **THEN** the Activity Log has no entry for `job_run` or `job_definition`
 
 ### Requirement: Switch a job off without a deploy
-While a job's switch is off, the timer SHALL start no run of it and no row SHALL be written for its occurrences; a one-off job already queued SHALL wait and SHALL not be lost; a manual start or retry SHALL still run. A run that is going when the switch goes off SHALL finish. Setting `jobs.runner` to `false` and restarting SHALL stop a process from taking any job, while it goes on answering requests. (JOB-D17)
+While a job's switch is off, the timer SHALL start no run of it and no row SHALL be written for its occurrences; while one schedule's switch is off, that schedule SHALL start no run and the job's other schedules SHALL go on; a one-off job already queued SHALL wait and SHALL not be lost; a manual start or retry SHALL still run. A run that is going when the switch goes off SHALL finish. Setting `jobs.runner` to `false` and restarting SHALL stop a process from taking any job, while it goes on answering requests. (JOB-D17)
 
 #### Scenario: Switched off
 - **WHEN** the switch of `sales_summary` is off and 02:00 comes
@@ -308,7 +320,7 @@ With `jobs.mode` `Inline`, a one-off job SHALL run in the same call right after 
 - **THEN** no run starts on its own
 
 ### Requirement: Start-up
-At each start the system SHALL add a `job_definition` row for each new catalog job, SHALL not overwrite the schedule or switch of an existing row, and SHALL set `retired_at` on a row whose job left the catalog. A retired job SHALL not run and its history SHALL stay. No job work SHALL delay the API from taking requests. (JOB-D19)
+At each start the system SHALL add a `job_definition` row for each new catalog job, SHALL not overwrite the schedules or switches of an existing job, and SHALL set `retired_at` on a row whose job left the catalog. A retired job SHALL not run and its history SHALL stay. No job work SHALL delay the API from taking requests. (JOB-D19)
 
 #### Scenario: A deploy adds a job
 - **WHEN** a release adds a job and `admin01` has edited the schedule of `sales_summary`
@@ -319,7 +331,7 @@ At each start the system SHALL add a `job_definition` row for each new catalog j
 - **THEN** it is not on the screen and does not run, and its runs stay in the table until the retention
 
 ### Requirement: Missed occurrences
-When the system was down during one or more occurrences of a recurring job that is on, the job SHALL run once at the next opportunity, not once per missed occurrence. (JOB-D19)
+When the system was down during one or more occurrences of a recurring job that is on, the job SHALL run once at the next opportunity, not once per missed occurrence, also when it has several schedules. (JOB-D19)
 
 #### Scenario: Three missed occurrences
 - **WHEN** the system was down during three hourly occurrences of a job and starts again
@@ -335,6 +347,17 @@ When the process is asked to stop it SHALL take no new run. A running job SHALL 
 #### Scenario: A deploy during a recurring job
 - **WHEN** a container stops while `sales_summary` runs
 - **THEN** the run is `Interrupted`, and its failure count does not change
+
+### Requirement: The job runner
+Jobs SHALL run on Hangfire with the storage of the project's database (`Hangfire.PostgreSql` or `Hangfire.SqlServer`), unless the project answered otherwise. Each `job_schedule` row that is on SHALL be one recurring job of the runner, named `<job code>:<schedule id>`, and SHALL be added, changed or removed in the same request that saves the schedules and again at every start. Every run SHALL still claim its occurrence or its queued row in `job_run` before it works, so the rules of this pack hold whatever the runner does. (JOB-D22)
+
+#### Scenario: A schedule removed
+- **WHEN** `admin01` removes the night schedule of `pull_orders`
+- **THEN** the runner no longer has `pull_orders:<that id>`, and no run starts at night
+
+#### Scenario: The runner fires twice
+- **WHEN** the runner starts the 02:00 occurrence of `sales_summary` on two containers
+- **THEN** one `job_run` row is written and one run works
 
 ### Requirement: Where jobs run
 With `jobs.runner` `true`, a process SHALL take jobs, with {jobs.worker_count} at a time. By default the API process SHALL take them. A separate worker SHALL be the same code with `jobs.runner` `true` while the API has it `false`, and SHALL need no change to the data. (JOB-D21)

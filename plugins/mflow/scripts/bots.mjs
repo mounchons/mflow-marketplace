@@ -542,6 +542,16 @@ export const quoted = (s, max = 150) => `«${String(s).replace(UNSAFE, " ").repl
 const VERDICTS = ["approve", "changes-requested", "none", "comment"];
 const RESULTS_SAID = ["pass", "fail", "partial", "skipped"];
 const SEVERITIES = ["blocker", "major", "minor", "nit", "superseded"];
+// A value an agent may have written goes out bare only when it has the strict shape of its kind (security review of
+// 0.67.3: the status bot reads every field); anything else is quoted, so the bot copies it and follows none of it.
+const SHAPES = {
+  job: /^[A-Z]{1,3}\d{1,4}(\.\d{1,3})?$/,
+  batch: /^\d{4}-\d{2}-\d{2}-\d{1,3}$/,
+  pr: /^https:\/\/github\.com\/[\w.-]{1,100}\/[\w.-]{1,100}\/pull\/\d{1,7}$/,
+  word: /^[a-z][a-z-]{0,30}$/,
+  name: /^[\w.:-]{1,80}$/,
+};
+export const bare = (v, shape) => (v == null ? null : SHAPES[shape].test(String(v)) ? String(v) : quoted(v, 120));
 
 /** The body of a "## <name>" section of a markdown file, up to the next "## " heading. */
 const section = (text, name) => (String(text).replace(/\r\n/g, "\n").split(/^## /m).find((s) => s.startsWith(name)) || "").split("\n").slice(1).join("\n");
@@ -963,7 +973,7 @@ export function report(home) {
  */
 export function overview(home, { hours = 24, now = Date.now(), codexHome, withOrca = true } = {}) {
   const cfg = loadConfig(home);
-  const out = { at: new Date(now).toISOString(), running: Object.entries(liveSlots(home, cfg, now)).map(([slot, s]) => ({ slot, ...s, minutes: Math.round((now - Date.parse(s.at)) / 6000) / 10 })), projects: [], recent: [], usage: {}, bots: [], warnings: [] };
+  const out = { at: new Date(now).toISOString(), running: Object.entries(liveSlots(home, cfg, now)).map(([, s]) => ({ project: bare(s.project, "name"), kind: bare(s.kind, "word"), tool: bare(s.tool, "word"), model: bare(s.model, "name"), effort: bare(s.effort, "word"), at: bare(s.at, "name"), minutes: Math.round((now - Date.parse(s.at)) / 6000) / 10 })), projects: [], recent: [], usage: {}, bots: [], warnings: [] };
   let autos = null;
   let all = null;
   if (withOrca) {
@@ -971,7 +981,7 @@ export function overview(home, { hours = 24, now = Date.now(), codexHome, withOr
       all = orca(["automations", "list"]).automations;
       autos = mflowAutomations();
     } catch (e) {
-      out.warnings.push(`orca not read: ${String(e.message || e).split("\n")[0]}`);
+      out.warnings.push(`orca not read: ${quoted(String(e.message || e).split("\n")[0], 200)}`);
     }
   }
   const botKindOf = (jobKind) => Object.keys(KIND_GROUPS).find((k) => KIND_GROUPS[k].includes(jobKind));
@@ -981,7 +991,7 @@ export function overview(home, { hours = 24, now = Date.now(), codexHome, withOr
     try {
       st = status(p.path);
     } catch (e) {
-      row.error = String(e.message || e).split("\n")[0];
+      row.error = quoted(String(e.message || e).split("\n")[0], 200);
       out.projects.push(row);
       continue;
     }
@@ -989,24 +999,24 @@ export function overview(home, { hours = 24, now = Date.now(), codexHome, withOr
       const count = {};
       for (const j of b.jobs) count[j.state] = (count[j.state] || 0) + 1;
       const open = {};
-      for (const j of b.jobs.filter((x) => x.state === "open")) (open[j.agent] ||= []).push(j.id);
-      row.batches.push({ batch: b.name, pr: b.pr, count, open, running: b.jobs.filter((x) => x.running).map((x) => `${x.id} (${x.running.tool})`) });
+      for (const j of b.jobs.filter((x) => x.state === "open")) (open[bare(j.agent, "word")] ||= []).push(bare(j.id, "job"));
+      row.batches.push({ batch: bare(b.name, "batch"), pr: bare(b.pr, "pr"), count: Object.fromEntries(Object.entries(count).map(([k, n]) => [bare(k, "word"), n])), open, running: b.jobs.filter((x) => x.running).map((x) => ({ job: bare(x.id, "job"), tool: bare(x.running.tool, "word") })) });
       for (const j of b.jobs) {
-        if (j.state === "blocked") row.needsYou.push({ job: j.id, kind: j.kind, target: j.target, question: quoted(j.result || "no question left", 700) });
+        if (j.state === "blocked") row.needsYou.push({ job: bare(j.id, "job"), kind: bare(j.kind, "word"), target: quoted(j.target ?? "", 100), question: quoted(j.result || "no question left", 700) });
         if (j.state !== "open" || !autos) continue;
         const kind = botKindOf(j.kind);
         const agents = j.agent === "any" ? AGENTS : [j.agent];
-        if (kind && !agents.some((a) => autos.some((x) => x.name === automationName(kind, project, a)))) row.noRunner.push(`${j.id} (${j.kind}, ${j.agent}): no automation "${automationName(kind, project, j.agent)}"; assign it to an agent that has one`);
+        if (kind && !agents.some((a) => autos.some((x) => x.name === automationName(kind, project, a)))) row.noRunner.push({ job: bare(j.id, "job"), kind: bare(j.kind, "word"), agent: bare(j.agent, "word"), reason: AGENTS.includes(j.agent) ? `no automation "${automationName(kind, project, j.agent)}"; assign it to an agent that has one` : "its agent has no automation; assign it to an agent that has one" });
       }
     }
-    if (st.stale?.length) row.stale = st.stale;
+    if (st.stale?.length) row.stale = st.stale.map((x) => quoted(x, 60));
     out.projects.push(row);
   }
   try {
     for (const line of fs.readFileSync(path.join(home, "runs.jsonl"), "utf8").split("\n")) {
       if (!line) continue;
       const r = JSON.parse(line);
-      if (r.event === "end" && now - Date.parse(r.at) <= hours * 3_600_000) out.recent.push({ at: r.at, project: r.project, kind: r.kind, job: r.job || null, tool: r.tool, model: r.model, effort: r.effort, minutes: r.minutes, result: r.result, ...(r.note ? { note: quoted(r.note, 200) } : {}) });
+      if (r.event === "end" && now - Date.parse(r.at) <= hours * 3_600_000) out.recent.push({ at: bare(r.at, "name"), project: bare(r.project, "name"), kind: bare(r.kind, "word"), job: r.job && r.job !== "none" ? bare(r.job, "job") : null, tool: bare(r.tool, "word"), model: bare(r.model, "name"), effort: bare(r.effort, "word"), minutes: Number(r.minutes) || 0, result: bare(r.result, "word"), ...(r.note ? { note: quoted(r.note, 200) } : {}) });
     }
   } catch {}
   const u = usage(home, { ...(codexHome ? { codexHome } : {}), now });

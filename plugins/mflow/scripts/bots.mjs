@@ -786,7 +786,69 @@ export function cleanup(home = null) {
     orca(["terminal", "close", "--terminal", t.handle, "--tab"]);
     closed.push({ handle: t.handle, title: t.title || null });
   }
-  return { closed };
+  let stopped = [];
+  if (home) {
+    try {
+      stopped = stopStrays(home);
+    } catch (e) {
+      stopped = [{ error: String(e.message || e).split("\n")[0] }];
+    }
+  }
+  return { closed, stopped };
+}
+
+/** Every process on the machine: pid, name, the program's path and its command line. Windows and POSIX. */
+function listProcesses() {
+  const stand = process.env.MFLOW_PROCS_FILE; // a stand-in for tests: the list is read from this file
+  if (stand) return JSON.parse(fs.readFileSync(stand, "utf8"));
+  if (process.platform === "win32") {
+    const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance Win32_Process | Select-Object ProcessId,Name,ExecutablePath,CommandLine | ConvertTo-Json -Compress"], { encoding: "utf8", timeout: 30_000, maxBuffer: 64 * 1024 * 1024 });
+    if (r.status !== 0) throw new Error(`the process list could not be read: ${(r.stderr || String(r.error || "")).trim().split("\n")[0]}`);
+    const all = JSON.parse(r.stdout || "[]");
+    return (Array.isArray(all) ? all : [all]).map((p) => ({ pid: p.ProcessId, name: p.Name, exe: p.ExecutablePath || "", cmd: p.CommandLine || "" }));
+  }
+  const r = spawnSync("ps", ["-eo", "pid=,comm=,args="], { encoding: "utf8", timeout: 30_000 });
+  if (r.status !== 0) throw new Error("the process list could not be read");
+  return r.stdout.split("\n").filter(Boolean).map((l) => {
+    const [, pid, name, cmd] = /^\s*(\d+)\s+(\S+)\s*(.*)$/.exec(l) || [];
+    return { pid: Number(pid), name, exe: "", cmd: cmd || "" };
+  });
+}
+
+/**
+ * Stop what a finished job left running from a checks batch's worktree (0.67.7): an E2E job starts the API with
+ * `dotnet run` in the batch's worktree and, one job per run, no run knew when the batch ended, so it ran on for hours,
+ * held the port, locked the worktree's files and served code older than the next fix (ThawSi 2026-11-30, port 5180).
+ * Only processes whose program or command line is under `<project>/.claude/worktrees/checks-*`, and only for a project
+ * that holds no slot at all, not even a stale one (a job still running keeps its stack). Docker, the main checkout and
+ * everything else are never touched.
+ */
+const killProcess = (pid) => {
+  const stand = process.env.MFLOW_PROCS_FILE; // a stand-in for tests: the pid is written down, nothing is stopped
+  if (stand) fs.appendFileSync(`${stand}.killed`, `${pid}
+`);
+  else process.kill(pid);
+};
+export function stopStrays(home, { list = listProcesses, kill = killProcess } = {}) {
+  const cfg = loadConfig(home);
+  const held = new Set(Object.values(readJson(slotsFile(home))?.slots || {}).map((s) => s.project));
+  const norm = (s) => String(s || "").replace(/\\/g, "/").toLowerCase();
+  const roots = Object.entries(cfg.projects).filter(([name]) => !held.has(name)).map(([name, p]) => ({ name, under: `${norm(path.resolve(p.path)).replace(/\/$/, "")}/.claude/worktrees/checks-` }));
+  if (!roots.length) return [];
+  const me = new Set([process.pid, process.ppid]);
+  const out = [];
+  for (const pr of list()) {
+    if (!Number.isInteger(pr.pid) || me.has(pr.pid)) continue;
+    const hit = roots.find((r) => norm(pr.exe).startsWith(r.under) || norm(pr.cmd).includes(r.under));
+    if (!hit) continue;
+    try {
+      kill(pr.pid);
+      out.push({ project: hit.name, pid: pr.pid, name: quoted(pr.name || "", 60) });
+    } catch (e) {
+      if (e?.code !== "ESRCH") out.push({ project: hit.name, pid: pr.pid, name: quoted(pr.name || "", 60), kept: quoted(String(e.message || e), 120) });
+    }
+  }
+  return out;
 }
 
 /** The same settings as an edit of an automation that exists: no name, no bot, no session flag; no extra args clears them. */

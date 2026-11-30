@@ -3,7 +3,7 @@
 | รายการ | ค่า |
 |---|---|
 | เอกสาร | คู่มือการใช้งานและลำดับการใช้คำสั่ง |
-| เวอร์ชัน plugin | 0.67.6 |
+| เวอร์ชัน plugin | 0.67.7 |
 | วันที่ | 2026-10-19 |
 | อ่านคู่กับ | `docs/requirement.md` (ทำไมถึงออกแบบแบบนี้), `plugins/mflow/README.md` (ติดตั้งและโครงสร้าง) |
 
@@ -1024,11 +1024,11 @@ briefing ของ session ถัดไป (เป็นส่วนแยก �
 
 > **stack ตรงกับ template:** ถ้าเลือก profile `mvc-htmx` หรือ `react-vite` `/mflow:discuss tech-stack` จะแสดงทุกข้อของแพ็ก `foundation` เป็นตารางแยกตามหมวดในแชตก่อนเขียนไฟล์ แล้วถาม a) ใช้ทั้งหมด b) ใช้ยกเว้นข้อที่บอก c) ไม่ใช้ template
 
-## 8. ข้อควรระวังที่ทราบแล้ว (0.67.6)
+## 8. ข้อควรระวังที่ทราบแล้ว (0.67.7)
 
 | เรื่อง | ทำอย่างไรตอนนี้ |
 |---|---|
-| Bot ของ Orca (0.62) | Bot ใน Orca สร้างจาก CLI ไม่ได้ ต้องกด + New bot เอง; automation ของ Bot รันในโฟลเดอร์ของ Bot ซึ่งไม่มี mflow จึงแค่สั่ง automation ของโปรเจกต์ (`dispatch`); fix และ E2E ผ่าน bot ยังไม่ได้ลองจริง; usage ของ Claude อ่านได้เมื่อเติม `claude-snapshot` ใน statusline ส่วน antigravity นับจำนวนงานแทน; ถ้าเปลี่ยนชื่อคำสั่งใน `bots.mjs` ต้องรัน `plan`/`apply` ใหม่ ไม่อย่างนั้น automation ที่มีอยู่พังเงียบ |
+| Bot ของ Orca (0.62) | Bot ใน Orca สร้างจาก CLI ไม่ได้ ต้องกด + New bot เอง; automation ของ Bot รันในโฟลเดอร์ของ Bot ซึ่งไม่มี mflow จึงแค่สั่ง automation ของโปรเจกต์ (`dispatch`); fix และ E2E ผ่าน bot ยังไม่ได้ลองจริง; usage ของ Claude อ่านได้เมื่อเติม `claude-snapshot` ใน statusline ส่วน antigravity นับจำนวนงานแทน; ถ้าเปลี่ยนชื่อคำสั่งใน `bots.mjs` ต้องรัน `plan`/`apply` ใหม่ ไม่อย่างนั้น automation ที่มีอยู่พังเงียบ; process ที่ job ทิ้งไว้ใน worktree ของ batch `cleanup` ปิดให้เมื่อ project ไม่มี job รัน (0.67.7) ถ้าเปิด server เองใน worktree ของ batch ระหว่างไม่มี job มันจะถูกปิดในรอบถัดไป |
 | Batch ที่ fix แก้โค้ด (0.67.5) | sync bot merge ให้เฉพาะ batch ที่ทุก job ผ่านและแก้แค่ `docs/reviews/**`; batch ที่มี job failed (แม้รอบหลังจะผ่านแล้ว) หรือมี fix แก้โค้ด ผู้ใช้ต้อง merge PR เอง; `bots.mjs status` (และบอท `mflow-status`) บอกเรื่องนี้ใน `needsYou` เมื่อทุก job จบ และนับ failed ที่รอบหลังผ่านแล้วเป็น `failedThenPassed`; หลังผู้ใช้ merge เอง precheck ของ sync จะ fast-forward `main` ในเครื่องให้ภายในรอบถัดไป (0.67.6) แต่ถ้า checkout ไม่อยู่บน `main` หรือมีไฟล์ค้าง ต้อง pull เอง |
 | แนะนำ feature ถัดไปหลัง merge | (0.61) หลังทุก merge เข้า main Claude รัน `next.mjs` แล้วเสนอ 3 ตัวเลือกจาก change ที่เปิดอยู่, branch `feat/*` ที่ยังไม่ merge และ `## Later changes` ของ proposal ที่ยังไม่ได้สร้าง ถามเองได้ทุกเมื่อด้วย "ทำอะไรต่อดี" Later ที่สร้างไปแล้วแต่ไม่ได้ขึ้นต้นด้วยชื่อ change Claude ต้องดูเอง จึงอาจหลุดมาเป็นตัวเลือกได้ |
 | ให้ Codex เขียนโค้ดแล้ว Claude ตรวจ | (0.60) พูดตอน approve ว่า "ให้ codex เขียน" หรือตั้ง `"applyBy": "codex"` ใน `.mflow/config.json` ให้เป็นค่าเริ่มต้นของโปรเจกต์ Claude เขียน proposal สร้าง worktree ของ change สั่ง Codex เขียนโค้ดใน sandbox ที่เขียนได้เฉพาะ worktree นั้น แล้ว Claude รัน build กับ unit test และตรวจ diff เทียบกับ spec และ `docs/standards/coding.md` ข้อที่ต้องแก้ส่งกลับให้ Codex หนึ่งรอบ แล้วจึง commit และ push agy ยังไม่อยู่ในขั้นนี้ ยังไม่ได้ลองกับโปรเจกต์จริง |

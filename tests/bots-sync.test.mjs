@@ -101,7 +101,12 @@ else { process.stdout.write(JSON.stringify({ ok: false, error: { message: "unkno
 `);
   saved.MFLOW_ORCA_SCRIPT = process.env.MFLOW_ORCA_SCRIPT;
   process.env.MFLOW_ORCA_SCRIPT = script;
-  return { calls: () => JSON.parse(fs.readFileSync(file, "utf8")).calls, state: () => JSON.parse(fs.readFileSync(file, "utf8")), cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
+  // the machine's processes, for cleanup's stray check: none unless a test says so; never the real ones
+  const procs = path.join(dir, "procs.json");
+  fs.writeFileSync(procs, JSON.stringify(state.procs || []));
+  saved.MFLOW_PROCS_FILE = process.env.MFLOW_PROCS_FILE;
+  process.env.MFLOW_PROCS_FILE = procs;
+  return { killed: () => (fs.existsSync(procs + ".killed") ? fs.readFileSync(procs + ".killed", "utf8").split("\n").filter(Boolean).map(Number) : []), calls: () => JSON.parse(fs.readFileSync(file, "utf8")).calls, state: () => JSON.parse(fs.readFileSync(file, "utf8")), cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
 test("dispatch starts the automation of the project whose job is ready, and only that", needsGit, () => {
@@ -399,6 +404,34 @@ test("the due precheck closes the terminals of finished runs even when no job is
     const r = spawnSync(process.execPath, [path.join(SCRIPTS, "bots.mjs"), "due", "--home", home, "--kind", "fix"], { encoding: "utf8", env: { ...process.env, CODEX_HOME: path.join(home, "none") } });
     assert.equal(r.status, 1, "no job is ready");
     assert.deepEqual(o.calls().filter((c) => c[1] === "close"), [["terminal", "close", "--terminal", "t-done", "--tab"]]);
+  } finally {
+    o.cleanup();
+  }
+});
+
+test("cleanup stops what a finished job left running from a batch worktree, and nothing of a project whose job still runs", () => {
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "mflow-bots-sync-"));
+  const P = path.join(home, "P");
+  const Q = path.join(home, "Q");
+  fs.writeFileSync(path.join(home, "bots.json"), JSON.stringify({ projects: { P: { path: P, kinds: { e2e: { agent: "codex" } } }, Q: { path: Q, kinds: { e2e: { agent: "codex" } } } } }));
+  // Q holds a slot, even one past its stale time: its job may still use its stack
+  fs.writeFileSync(path.join(home, "slots.json"), JSON.stringify({ slots: { s: { project: "Q", kind: "e2e", tool: "codex", at: new Date(Date.now() - 300 * 60_000).toISOString() } } }));
+  const wt = (root) => path.join(root, ".claude", "worktrees", "checks-2026-11-28-2", "src", "apps", "Api");
+  const o = fakeOrca({
+    calls: [], automations: [], runs: {}, terminals: [],
+    procs: [
+      { pid: 101, name: "dotnet.exe", exe: "C:/Program Files/dotnet/dotnet.exe", cmd: `"dotnet.exe" run --project ${path.join(wt(P), "Api.csproj")}` },
+      { pid: 102, name: "Api.exe", exe: path.join(wt(P), "bin", "Api.exe").toUpperCase(), cmd: "" },
+      { pid: 103, name: "Api.exe", exe: path.join(P, "src", "apps", "Api", "bin", "Api.exe"), cmd: "the main checkout" },
+      { pid: 104, name: "Api.exe", exe: path.join(wt(Q), "bin", "Api.exe"), cmd: "" },
+      { pid: 105, name: "com.docker.backend.exe", exe: "C:/Program Files/Docker/docker.exe", cmd: "docker" },
+      { pid: 106, name: "node.exe", exe: "node.exe", cmd: `node ${path.join(P, ".claude", "worktrees", "feat-x", "vite.js")}` },
+    ],
+  });
+  try {
+    const r = cleanup(home);
+    assert.deepEqual(o.killed(), [101, 102], "only the two processes from P's batch worktree");
+    assert.deepEqual(r.stopped.map((x) => [x.project, x.pid]), [["P", 101], ["P", 102]]);
   } finally {
     o.cleanup();
   }

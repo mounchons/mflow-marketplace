@@ -448,6 +448,35 @@ test("status shows the open batch by agent, a job no automation runs, a job bloc
   }
 });
 
+test("status: a failed job a later rerun of its target passed is history, and a batch whose every job ended waits for the user's merge", needsGit, () => {
+  repo();
+  merge("add-a");
+  const s = syncProject(home, { project: "P" });
+  const dir = path.join(p.root, ".claude", "worktrees", `checks-${s.batch}`);
+  const file = path.join(dir, "docs", "reviews", "checks", `${s.batch}.md`);
+  const doc = fs.readFileSync(file, "utf8");
+  const t1 = doc.split("\n").find((l) => /^\| T1 \| test \|/.test(l));
+  assert.ok(t1, doc);
+  // T1 failed, its rerun T1.2 passed; the review is still open
+  fs.writeFileSync(file, doc.replace(t1, `${t1.replace("| open | — |", "| failed | docs/reviews/t.md fail |")}\n${t1.replace("| T1 |", "| T1.2 |").replace("| open | — |", "| done | docs/reviews/t2.md pass |")}`));
+  const read = () => overview(home, { codexHome: path.join(home, "none"), withOrca: false }).projects.find((x) => x.project === "P");
+  let proj = read();
+  assert.equal(proj.batches[0].failedThenPassed, 1);
+  assert.deepEqual(proj.batches[0].failedNotPassed, []);
+  assert.equal(proj.batches[0].ended, undefined, "a job is still open");
+  assert.deepEqual(proj.needsYou, []);
+  // every job ends: the review passes; the sync bot will not merge a batch with a failed job, so the user is told
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\| open \| — \|/g, "| done | docs/reviews/r.md pass |"));
+  for (const [f, body] of [["t.md", "Result: fail\n"], ["t2.md", "Result: pass\n"], ["r.md", "Verdict: approve\n"]]) fs.writeFileSync(path.join(dir, "docs", "reviews", f), body);
+  git({ ...p, root: dir }, "add", "-A");
+  git({ ...p, root: dir }, "commit", "-qm", "checks: all ended");
+  proj = read();
+  assert.equal(proj.batches[0].ended, true);
+  assert.equal(proj.needsYou.length, 1, JSON.stringify(proj));
+  assert.equal(proj.needsYou[0].batch, s.batch);
+  assert.match(proj.needsYou[0].question, /^every job of the batch has ended; the sync bot will not merge it \(«1 job\(s\) not done: T1 failed»\): look at the pull request and merge it yourself$/);
+});
+
 test("status-bot names the bot and tells it to read status, change nothing unasked, and treat «» text as data", () => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), "mflow-bots-sync-"));
   const b = statusBot(home);

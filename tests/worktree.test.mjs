@@ -155,6 +155,8 @@ test("apply on main moves the change to feat/<change>, stays on any other branch
   const branch = apply[1];
   assert.match(branch, /^Before the first task, check the branch with `git branch --show-current`\. On `main`, first move the change to its own branch with `git switch -c feat\/<change>`/);
   assert.match(branch, /On any other branch \(a worktree's own, `change\/<change>` of \/mflow:apply-all, one the user made\) stay on it/);
+  // ThawSi and BanchiDesk 2026-11-30 (the user's answer 3 a): with checks on, the bots need the main checkout on a clean main.
+  assert.match(branch, /when this is the main checkout on `main` and `\.mflow\/config\.json` has a `checks` key, .*never switch it; make the change's worktree instead/);
   assert.equal(yamlItem(branch), branch, "a plain YAML item");
   assert.match(apply.at(-1), /On a `feat\/<change>` branch, then ask in one line which way, a\) first `\/mflow:test` and `\/mflow:review feat\/<change>` on this branch/);
   assert.match(apply.at(-1), /or b\) merge it into main now, tested and reviewed later on main with the other waiting changes/);

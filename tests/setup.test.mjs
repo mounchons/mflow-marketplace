@@ -118,10 +118,10 @@ test("push rules: init asks once; yes adds the allow and deny rules beside the p
   assert.deepEqual(s.enabledPlugins, { "mflow@mflow-marketplace": true }, "other keys stay");
   assert.equal(s.permissions.allow[0], "Bash(npm test)", "the project's own rules stay first");
   assert.ok(s.permissions.allow.includes("Bash(git push -u origin HEAD)"));
-  assert.ok(s.permissions.allow.includes("Bash(git push -u origin feat/*)"));
-  assert.ok(s.permissions.deny.includes("Bash(git push *--force*)") && s.permissions.deny.includes("Bash(git push *+*)"));
-  assert.equal(s.permissions.deny.filter((r) => r === "Bash(git push * -f)").length, 1, "a rule already there is not added twice");
-  assert.ok(!s.permissions.allow.some((r) => /^Bash\(git push( origin)?:?\*\)$|^Bash\(git push \*\)$/.test(r)), "no allow wide enough to take a force push");
+  assert.ok(s.permissions.deny.includes("Bash(git push *--force*)") && s.permissions.deny.includes("Bash(git push *+*)") && s.permissions.deny.includes("Bash(git push *:*)"));
+  assert.ok(s.permissions.deny.includes("Bash(git push * -f)"), "the project's own deny stays");
+  const mine = s.permissions.allow.filter((r) => r.startsWith("Bash(git push"));
+  assert.ok(mine.every((r) => !r.includes("*")), "every push allow is an exact command (commit security review 0.68.0)");
   assert.equal(run(p, "push-rules.mjs", ["write"]).json.written, false);
   assert.equal(states(run(p, "setup.mjs", ["plan"]).json).pushRules, "current");
 });

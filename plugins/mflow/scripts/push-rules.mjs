@@ -3,8 +3,8 @@
 // say push every commit, but in auto mode Claude Code's classifier may refuse a push to main ("Destructive or Unwanted
 // Actions", BanchiDesk 2026-11-26), and a rule an agent wrote into AGENTS.md is not the user's permission. A rule in
 // .claude/settings.json is: a matching allow rule is decided without the classifier, and a deny rule beats every allow.
-// So the allow rules name only the pushes mflow makes, and the deny rules shut force, delete and mirror whatever
-// allows them. A project's allow rules apply once the user has trusted the folder in Claude Code.
+// So the allow rules are the exact pushes mflow makes, and the deny rules shut force, delete, mirror, prune and all
+// whatever allows them. A project's allow rules apply once the user has trusted the folder in Claude Code.
 //
 //   node push-rules.mjs plan  [--root <dir>]   -> JSON: the rules missing from .claude/settings.json
 //   node push-rules.mjs write [--root <dir>]   -> add them; every other key and rule stays as it is
@@ -16,25 +16,35 @@ import { fileURLToPath } from "node:url";
 import { findRoot, readJsonFile, writeFileAtomic } from "./lib.mjs";
 
 export const FILE = ".claude/settings.json";
+// Exact commands only, no `*`: a trailing wildcard let through what the deny rules do not list (`feat/x :main` deletes
+// main, `-uf` groups a force; the commit security review of 0.68.0). mflow pushes a branch from its own worktree as
+// `git push -u origin HEAD`, so no branch name is needed here; checks.mjs pushes `checks/*` itself, outside these rules.
 export const ALLOW = [
   "Bash(git push)",
   "Bash(git push -u origin HEAD)",
   "Bash(git push origin HEAD)",
   "Bash(git push origin main)",
   "Bash(git push -u origin main)",
-  "Bash(git push -u origin feat/*)",
-  "Bash(git push -u origin fix/*)",
-  "Bash(git push -u origin checks/*)",
 ];
-// `-f` stands as its own word, so a branch named feat/role-fix is not caught; `+` in a refspec forces as --force does.
+// What the deny rules shut whatever another allow (the project's own, or the user's) lets through: force (`--force*`,
+// `-f` alone or grouped with `-u`, a `+` refspec), delete (`--delete`, `-d`, a `:` refspec such as `:main`), mirror, prune
+// and all; each short flag both right after `push` and after another word. A deny beats every allow.
 export const DENY = [
   "Bash(git push *--force*)",
-  "Bash(git push * -f)",
-  "Bash(git push * -f *)",
+  "Bash(git push -f*)",
+  "Bash(git push * -f*)",
+  "Bash(git push -uf*)",
+  "Bash(git push * -uf*)",
+  "Bash(git push -fu*)",
+  "Bash(git push * -fu*)",
   "Bash(git push *+*)",
+  "Bash(git push *:*)",
   "Bash(git push *--delete*)",
-  "Bash(git push * -d *)",
+  "Bash(git push -d*)",
+  "Bash(git push * -d*)",
   "Bash(git push *--mirror*)",
+  "Bash(git push *--prune*)",
+  "Bash(git push *--all*)",
 ];
 
 function read(root) {

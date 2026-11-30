@@ -26,26 +26,23 @@ export const ALLOW = [
   "Bash(git push origin main)",
   "Bash(git push -u origin main)",
 ];
-// What the deny rules shut whatever another allow (the project's own, or the user's) lets through: force (`--force*`,
-// `-f` alone or grouped with `-u`, a `+` refspec), delete (`--delete`, `-d`, a `:` refspec such as `:main`), mirror, prune
-// and all; each short flag both right after `push` and after another word. A deny beats every allow.
+// What the deny rules shut whatever another allow (the project's own, or the user's) lets through: force, delete,
+// mirror, prune and all, written the ways git takes them. A long option goes by any unique prefix (`--for` is
+// --force, `--de` --delete, `--mi` --mirror, `--pru` --prune, `--al` --all); a short one alone or grouped with the
+// other short flags of git push (`-vf`, `-qd`); a refspec forces with `+` and deletes with `:` (`:main`). Each short
+// form both right after `push` and after another word. A deny beats every allow. Since 0.68.1 mflow's own allows are
+// exact commands, so these matter only beside a broader allow someone wrote on purpose (commit security review).
+const LONG = ["--for", "--de", "--mi", "--pru", "--al"];
+const OTHER = ["u", "v", "q", "n"];
+const SHORT = ["f", "d"].flatMap((x) => [x, ...OTHER.flatMap((o) => [o + x, x + o])]);
 export const DENY = [
-  "Bash(git push *--force*)",
-  "Bash(git push -f*)",
-  "Bash(git push * -f*)",
-  "Bash(git push -uf*)",
-  "Bash(git push * -uf*)",
-  "Bash(git push -fu*)",
-  "Bash(git push * -fu*)",
+  ...LONG.map((o) => `Bash(git push *${o}*)`),
+  ...SHORT.flatMap((g) => [`Bash(git push -${g}*)`, `Bash(git push * -${g}*)`]),
   "Bash(git push *+*)",
   "Bash(git push *:*)",
-  "Bash(git push *--delete*)",
-  "Bash(git push -d*)",
-  "Bash(git push * -d*)",
-  "Bash(git push *--mirror*)",
-  "Bash(git push *--prune*)",
-  "Bash(git push *--all*)",
 ];
+// The wildcard allows of 0.68.0, taken out again by write: each let a push the deny rules did not list.
+export const RETIRED = ["Bash(git push -u origin feat/*)", "Bash(git push -u origin fix/*)", "Bash(git push -u origin checks/*)"];
 
 function read(root) {
   const file = path.join(root, FILE);
@@ -61,16 +58,17 @@ export function plan(root) {
   const { perms } = read(root);
   const allow = ALLOW.filter((r) => !(perms.allow || []).includes(r));
   const deny = DENY.filter((r) => !(perms.deny || []).includes(r));
+  const retire = RETIRED.filter((r) => (perms.allow || []).includes(r));
   // The whole set is in when nothing is missing; some of it (an allow kept, a deny removed by hand) is the project's.
   const present = ALLOW.some((r) => (perms.allow || []).includes(r));
-  return { file: FILE, present, allow, deny, changes: allow.length + deny.length };
+  return { file: FILE, present, allow, deny, retire, changes: allow.length + deny.length + retire.length };
 }
 
 export function write(root) {
   const { file, json, perms } = read(root);
   const p = plan(root);
   if (!p.changes) return { ...p, written: false };
-  json.permissions = { ...perms, allow: [...(perms.allow || []), ...p.allow], deny: [...(perms.deny || []), ...p.deny] };
+  json.permissions = { ...perms, allow: [...(perms.allow || []).filter((r) => !p.retire.includes(r)), ...p.allow], deny: [...(perms.deny || []), ...p.deny] };
   fs.mkdirSync(path.dirname(file), { recursive: true });
   writeFileAtomic(file, JSON.stringify(json, null, 2) + "\n");
   return { ...p, written: true };

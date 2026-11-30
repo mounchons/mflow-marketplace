@@ -109,7 +109,7 @@ test("--root is the project itself: a new folder inside an mflow project does no
 // agent handed the user `! git push`; rules in .claude/settings.json let it push, never with force, delete or mirror.
 test("push rules: init asks once; yes adds the allow and deny rules beside the project's own, and a rerun adds nothing", () => {
   p = project();
-  p.write(".claude/settings.json", JSON.stringify({ enabledPlugins: { "mflow@mflow-marketplace": true }, permissions: { allow: ["Bash(npm test)"], deny: ["Bash(git push * -f)"] } }));
+  p.write(".claude/settings.json", JSON.stringify({ enabledPlugins: { "mflow@mflow-marketplace": true }, permissions: { allow: ["Bash(npm test)", "Bash(git push -u origin feat/*)"], deny: ["Bash(git push * -f)"] } }));
   assert.equal(states(run(p, "setup.mjs", ["plan"]).json).pushRules, "ask");
   const w = run(p, "push-rules.mjs", ["write"]);
   assert.equal(w.status, 0, w.stderr);
@@ -118,10 +118,11 @@ test("push rules: init asks once; yes adds the allow and deny rules beside the p
   assert.deepEqual(s.enabledPlugins, { "mflow@mflow-marketplace": true }, "other keys stay");
   assert.equal(s.permissions.allow[0], "Bash(npm test)", "the project's own rules stay first");
   assert.ok(s.permissions.allow.includes("Bash(git push -u origin HEAD)"));
-  assert.ok(s.permissions.deny.includes("Bash(git push *--force*)") && s.permissions.deny.includes("Bash(git push *+*)") && s.permissions.deny.includes("Bash(git push *:*)"));
+  assert.ok(s.permissions.deny.includes("Bash(git push *--for*)") && s.permissions.deny.includes("Bash(git push *+*)") && s.permissions.deny.includes("Bash(git push *:*)"));
   assert.ok(s.permissions.deny.includes("Bash(git push * -f)"), "the project's own deny stays");
   const mine = s.permissions.allow.filter((r) => r.startsWith("Bash(git push"));
-  assert.ok(mine.every((r) => !r.includes("*")), "every push allow is an exact command (commit security review 0.68.0)");
+  assert.ok(mine.every((r) => !r.includes("*")), "every push allow is an exact command, a 0.68.0 wildcard one taken out (commit security reviews)");
+  for (const r of ["Bash(git push *--for*)", "Bash(git push *--de*)", "Bash(git push -vf*)", "Bash(git push * -qd*)", "Bash(git push -d*)"]) assert.ok(s.permissions.deny.includes(r), r);
   assert.equal(run(p, "push-rules.mjs", ["write"]).json.written, false);
   assert.equal(states(run(p, "setup.mjs", ["plan"]).json).pushRules, "current");
 });

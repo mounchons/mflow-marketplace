@@ -32,7 +32,7 @@ export const ALLOW = [
 // other short flags of git push (`-vf`, `-qd`); a refspec forces with `+` and deletes with `:` (`:main`). Each short
 // form both right after `push` and after another word. A deny beats every allow. Since 0.68.1 mflow's own allows are
 // exact commands, so these matter only beside a broader allow someone wrote on purpose (commit security review).
-const LONG = ["--for", "--de", "--mi", "--pru", "--al"];
+const LONG = ["--for", "--de", "--mi", "--pru", "--al", "--bra"];
 const OTHER = ["u", "v", "q", "n"];
 const SHORT = ["f", "d"].flatMap((x) => [x, ...OTHER.flatMap((o) => [o + x, x + o])]);
 export const DENY = [
@@ -61,7 +61,10 @@ export function plan(root) {
   const retire = RETIRED.filter((r) => (perms.allow || []).includes(r));
   // The whole set is in when nothing is missing; some of it (an allow kept, a deny removed by hand) is the project's.
   const present = ALLOW.some((r) => (perms.allow || []).includes(r));
-  return { file: FILE, present, allow, deny, retire, changes: allow.length + deny.length + retire.length };
+  // Glob deny rules cannot follow every way git takes a flag (a group of three short flags, an alias), so a wide allow
+  // beside them is what lets a force or a delete through: name it, for the user to narrow (third security review).
+  const broad = (perms.allow || []).filter((r) => r !== "Bash(git push)" && /^Bash\(git(?: push)?(?:[ :][^)]*)?\*[^)]*\)$|^Bash\(\*\)$|^Bash$/.test(r) && !RETIRED.includes(r));
+  return { file: FILE, present, allow, deny, retire, broad, changes: allow.length + deny.length + retire.length };
 }
 
 export function write(root) {

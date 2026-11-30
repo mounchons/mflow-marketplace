@@ -124,5 +124,10 @@ test("push rules: init asks once; yes adds the allow and deny rules beside the p
   assert.ok(mine.every((r) => !r.includes("*")), "every push allow is an exact command, a 0.68.0 wildcard one taken out (commit security reviews)");
   for (const r of ["Bash(git push *--for*)", "Bash(git push *--de*)", "Bash(git push -vf*)", "Bash(git push * -qd*)", "Bash(git push -d*)"]) assert.ok(s.permissions.deny.includes(r), r);
   assert.equal(run(p, "push-rules.mjs", ["write"]).json.written, false);
+  assert.deepEqual(run(p, "push-rules.mjs", ["plan"]).json.broad, [], "nothing wide beside the rules");
+  const wide = JSON.parse(p.read(".claude/settings.json"));
+  wide.permissions.allow.push("Bash(git push origin:*)", "Bash(git *)", "Bash(git status)");
+  p.write(".claude/settings.json", JSON.stringify(wide));
+  assert.deepEqual(run(p, "push-rules.mjs", ["plan"]).json.broad, ["Bash(git push origin:*)", "Bash(git *)"], "a wide git allow is named for the user");
   assert.equal(states(run(p, "setup.mjs", ["plan"]).json).pushRules, "current");
 });

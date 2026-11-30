@@ -11,6 +11,8 @@
 //                  .codex/hooks.json (agent-skills.mjs)
 //   worktree       .claude/worktrees/ ignored, pending.md merged line by line, .worktreeinclude (worktree.mjs setup)
 //   webCopy        the copy for Claude Code on the web in .claude/skills/mflow/ (vendor.mjs)
+//   pushRules      the allow and deny rules in .claude/settings.json that let an agent push by itself, never force
+//                  (push-rules.mjs)
 //   openspecConfig mflow's lines in openspec/config.yaml (openspec-config.mjs); never optional, never asked
 //
 // States:
@@ -30,8 +32,9 @@ import { plan as skillsPlan } from "./agent-skills.mjs";
 import { setup as worktreeSetup } from "./worktree.mjs";
 import { vendorPlan, vendorStatus } from "./vendor.mjs";
 import { plan as openspecPlan } from "./openspec-config.mjs";
+import { plan as pushRulesPlan } from "./push-rules.mjs";
 
-export const PARTS = ["agentSkills", "worktree", "webCopy"];
+export const PARTS = ["agentSkills", "worktree", "webCopy", "pushRules"];
 
 /** The answers kept in .mflow/config.json "setup": true, false, or undefined when never given. */
 export function answers(root) {
@@ -92,6 +95,13 @@ function webCopyPart(root, answer) {
   return part;
 }
 
+function pushRulesPart(root, answer) {
+  const p = pushRulesPlan(root);
+  const part = { part: "pushRules", state: stateOf(answer, p.present, p.changes > 0) };
+  if (p.changes) Object.assign(part, { allow: p.allow, deny: p.deny });
+  return part;
+}
+
 function hasWebBranches(root) {
   const r = spawnSync("git", ["for-each-ref", "--format=%(refname)", "refs/remotes"], { cwd: root, encoding: "utf8", timeout: 20_000 });
   return r.status === 0 && /^refs\/remotes\/[^/\n]+\/claude\//m.test(r.stdout || "");
@@ -125,6 +135,7 @@ export function plan(root) {
     guard("agentSkills", () => agentSkillsPart(root, a.agentSkills)),
     guard("worktree", () => worktreePart(root, a.worktree)),
     guard("webCopy", () => webCopyPart(root, a.webCopy)),
+    guard("pushRules", () => pushRulesPart(root, a.pushRules)),
     openspecConfigPart(root),
   ];
   return {
@@ -170,7 +181,7 @@ if (isMain) {
       if (!root) throw new Error("no .mflow/config.json here or above; run scaffold.mjs (step 3 of /mflow:init) first");
       out = record(root, rest[1], rest[2]);
     }
-    else throw new Error("usage: setup.mjs plan | record <agentSkills|worktree|webCopy> <yes|no> [--root <dir>]");
+    else throw new Error("usage: setup.mjs plan | record <agentSkills|worktree|webCopy|pushRules> <yes|no> [--root <dir>]");
     process.stdout.write(JSON.stringify(out, null, 2) + "\n");
   } catch (err) {
     process.stderr.write(`${err.message}\n`);

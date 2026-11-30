@@ -3,7 +3,7 @@
 | รายการ | ค่า |
 |---|---|
 | เอกสาร | คู่มือการใช้งานและลำดับการใช้คำสั่ง |
-| เวอร์ชัน plugin | 0.67.8 |
+| เวอร์ชัน plugin | 0.68.0 |
 | วันที่ | 2026-10-19 |
 | อ่านคู่กับ | `docs/requirement.md` (ทำไมถึงออกแบบแบบนี้), `plugins/mflow/README.md` (ติดตั้งและโครงสร้าง) |
 
@@ -138,7 +138,7 @@ docs/
 
      คำตอบบันทึกที่ `## Stack` ใน AGENTS.md ที่เดียว และคำสั่ง `theme` `screen` `golden` `review` อ่านจากตรงนั้น ถ้ารัน `/mflow:init` ซ้ำ (เช่น หลังอัปเกรด) stack ที่เลือกไว้แล้วใช้ต่อโดยไม่ถามใหม่ อยากเปลี่ยนให้บอกเอง
   3. แสดงรายการไฟล์ที่จะสร้าง (dry-run) แล้วสร้าง `AGENTS.md`, `CLAUDE.md`, `STATUS.md`, `docs/vision.md`, `docs/decisions/hotspots/INDEX.md`, `docs/source/`, `docs/ai/inbox/`, `docs/decisions/discuss/`, `.mflow/config.json` ไฟล์ที่มีอยู่แล้วจะไม่ถูกเขียนทับ template จะไปอยู่ที่ `.mflow/suggested/` เพื่อ merge ให้พร้อมแสดง diff และ `.mflow/templates.json` จดว่าเสนอ template ไหนไปแล้ว รันซ้ำครั้งหน้าจึงเสนอเฉพาะ template ที่เปลี่ยนในรุ่นใหม่ ไฟล์ที่คุณแก้หรือ merge แล้วไม่ถูกเสนอซ้ำ (ขึ้นเป็น `kept`) ให้ commit `templates.json` ไปกับ `.mflow/`
-  4. ต่อ OpenSpec และ Backlog.md, skill ของ Codex/OpenCode/agy, การตั้งค่า worktree และสำเนาสำหรับ web โดยไม่ถามซ้ำทีละคำสั่ง (0.59): `/mflow:init` คือคำสั่งของคุณ จึงถามทุกอย่างที่ต้องถามในข้อความเดียวตอนต้น (stack, ชื่อในโค้ด, ส่วนที่เลือกได้ที่ยังไม่เคยถาม, อัปเดต OpenSpec CLI) แล้วทำต่อจนจบ คำตอบ yes/no ของส่วนที่เลือกได้เก็บใน `.mflow/config.json` `setup` รอบหลังจึงไม่ถามซ้ำ ส่วนที่เคยตอบ no จะเงียบจนกว่าคุณจะบอกให้เปิด
+  4. ต่อ OpenSpec และ Backlog.md, skill ของ Codex/OpenCode/agy, การตั้งค่า worktree และสำเนาสำหรับ web โดยไม่ถามซ้ำทีละคำสั่ง (0.59): `/mflow:init` คือคำสั่งของคุณ จึงถามทุกอย่างที่ต้องถามในข้อความเดียวตอนต้น (stack, ชื่อในโค้ด, ส่วนที่เลือกได้ที่ยังไม่เคยถาม, อัปเดต OpenSpec CLI) แล้วทำต่อจนจบ คำตอบ yes/no ของส่วนที่เลือกได้เก็บใน `.mflow/config.json` `setup` รอบหลังจึงไม่ถามซ้ำ ส่วนที่เคยตอบ no จะเงียบจนกว่าคุณจะบอกให้เปิด; (0.68.0) ข้อ `pushRules` ถามว่าให้ agent push เองไหม ตอบใช่ `push-rules.mjs` เพิ่ม allow rule เฉพาะ push ที่ mflow ใช้ และ deny force/delete/mirror ลง `.claude/settings.json` ของโปรเจกต์ ใน auto mode agent จึง push เองได้ ไม่ต้องให้คุณพิมพ์ `! git push` (allow มีผลเมื่อ trust โฟลเดอร์แล้ว)
   5. รันคำสั่ง build และ test ของ stack ที่เลือกจริง (เช่น `dotnet build`, `dotnet test`) แล้วเขียนเฉพาะคำสั่งที่ผ่านลงใน AGENTS.md คำสั่งที่รันไม่ได้จะติด `(unverified)`
   6. ย้ายเอกสารลูกค้าที่พบไปไว้ใน `docs/source/` แล้วคัดแยกตามขั้น 1
   7. จบด้วยการรัน doctor (ตรวจอย่างเดียว ไม่แก้อะไร) แล้วแจ้งทุกข้อที่เป็น `fail` หรือ `warn` พร้อมวิธีแก้ (ดูตัวอย่างใน 6.2)
@@ -1024,7 +1024,7 @@ briefing ของ session ถัดไป (เป็นส่วนแยก �
 
 > **stack ตรงกับ template:** ถ้าเลือก profile `mvc-htmx` หรือ `react-vite` `/mflow:discuss tech-stack` จะแสดงทุกข้อของแพ็ก `foundation` เป็นตารางแยกตามหมวดในแชตก่อนเขียนไฟล์ แล้วถาม a) ใช้ทั้งหมด b) ใช้ยกเว้นข้อที่บอก c) ไม่ใช้ template
 
-## 8. ข้อควรระวังที่ทราบแล้ว (0.67.8)
+## 8. ข้อควรระวังที่ทราบแล้ว (0.68.0)
 
 | เรื่อง | ทำอย่างไรตอนนี้ |
 |---|---|

@@ -29,7 +29,7 @@ claude --plugin-dir ./mflow-marketplace/plugins/mflow
 
 ตรวจความถูกต้องหลังแก้ไฟล์: `claude plugin validate ./plugins/mflow`
 
-## คำสั่ง (v0.67)
+## คำสั่ง (v0.68)
 
 ไม่แน่ใจว่าใช้คำสั่งไหน: `/mflow:help <สถานการณ์>` ทุกคำสั่งจบด้วยสรุปว่าอะไรเปลี่ยน กับคำสั่งถัดไปหนึ่งคำสั่ง (เขียนลงส่วน Now ของ STATUS.md ด้วย)
 
@@ -217,6 +217,7 @@ mflow/
 │   ├─ scaffold.mjs        ← วาง template ลงโปรเจกต์ (ลง folder ตามค่าตั้งใน .mflow/config.json)
 │   ├─ session-start.mjs   ← briefing + เอกสาร/ผล AI ที่ยังไม่ได้ประมวลผล
 │   ├─ setup.mjs           ← แผนของส่วนที่เลือกได้ของ /mflow:init ในครั้งเดียว + เก็บคำตอบ yes/no ใน .mflow/config.json (0.59)
+│   ├─ push-rules.mjs      ← allow/deny rule ของ git push ใน .claude/settings.json ให้ agent push เองได้ ไม่ force (0.68)
 │   ├─ status-trim.mjs     ← ย้าย block เก่าของ ## Now และ log เก่าจาก STATUS.md ไป docs/status-log.md คำต่อคำ
 │   ├─ status-guard.mjs    ← hook ก่อน git commit: ขอ entry ของ STATUS.md ใน commit เดียวกัน (0.39)
 │   ├─ source-index.mjs    ← ทะเบียนเอกสารลูกค้า (hash)

@@ -17,20 +17,21 @@ test("a first run asks about every optional part once; the answers are kept and 
   p = project({ packs: ["foundation"] });
   git(p, "init", "-q");
   const first = run(p, "setup.mjs", ["plan"]).json;
-  assert.deepEqual(first.ask, ["agentSkills", "worktree", "webCopy"]);
+  assert.deepEqual(first.ask, ["agentSkills", "worktree", "webCopy", "pushRules"]);
   assert.equal(states(first).openspecConfig, "write", "written after openspec init, never asked");
 
   assert.equal(run(p, "setup.mjs", ["record", "agentSkills", "yes"]).json.changed, true);
   assert.equal(run(p, "setup.mjs", ["record", "worktree", "yes"]).status, 0);
   assert.equal(run(p, "setup.mjs", ["record", "webCopy", "no"]).status, 0);
+  assert.equal(run(p, "setup.mjs", ["record", "pushRules", "no"]).status, 0);
   const config = JSON.parse(p.read(".mflow/config.json"));
-  assert.deepEqual(config.setup, { agentSkills: true, worktree: true, webCopy: false });
+  assert.deepEqual(config.setup, { agentSkills: true, worktree: true, webCopy: false, pushRules: false });
   assert.deepEqual(config.packs, ["foundation"], "the other settings stay as they were");
   assert.equal(run(p, "setup.mjs", ["record", "webCopy", "no"]).json.changed, false, "the same answer changes nothing");
 
   const second = run(p, "setup.mjs", ["plan"]).json;
   assert.deepEqual(second.ask, [], "nothing is asked again");
-  assert.deepEqual(states(second), { agentSkills: "write", worktree: "write", webCopy: "declined", openspecConfig: "write" });
+  assert.deepEqual(states(second), { agentSkills: "write", worktree: "write", webCopy: "declined", pushRules: "declined", openspecConfig: "write" });
 
   // What init does on the yes answers; then a rerun with the same plugin has nothing to write.
   assert.equal(run(p, "agent-skills.mjs", ["write"]).status, 0);
@@ -72,7 +73,7 @@ test("a first run plans before .mflow/config.json exists, and keeps no answer un
   p.write(".gitignore", ".claude/\n");
   const plan = run(p, "setup.mjs", ["plan", "--root", p.root]);
   assert.equal(plan.status, 0, plan.stderr);
-  assert.deepEqual(plan.json.ask, ["agentSkills", "worktree", "webCopy"], "an ignore rule for all of .claude/ is not a worktree setup");
+  assert.deepEqual(plan.json.ask, ["agentSkills", "worktree", "webCopy", "pushRules"], "an ignore rule for all of .claude/ is not a worktree setup");
   assert.equal(plan.json.parts.find((x) => x.part === "webCopy").webBranches, false);
   const r = run(p, "setup.mjs", ["record", "webCopy", "no", "--root", p.root]);
   assert.notEqual(r.status, 0);
@@ -100,6 +101,27 @@ test("--root is the project itself: a new folder inside an mflow project does no
   spawnSync("git", ["init", "-q"], { cwd: child });
   const r = run(p, "setup.mjs", ["plan", "--root", child], { cwd: child });
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(r.json.ask, ["agentSkills", "worktree", "webCopy"]);
+  assert.deepEqual(r.json.ask, ["agentSkills", "worktree", "webCopy", "pushRules"]);
   assert.notEqual(run(p, "setup.mjs", ["record", "webCopy", "yes", "--root", child], { cwd: child }).status, 0, "no answer is kept before the child has its own config");
+});
+
+// The user's answer 1 a (2026-11-30): in auto mode Claude Code refused a push to main (BanchiDesk 2026-11-26) and the
+// agent handed the user `! git push`; rules in .claude/settings.json let it push, never with force, delete or mirror.
+test("push rules: init asks once; yes adds the allow and deny rules beside the project's own, and a rerun adds nothing", () => {
+  p = project();
+  p.write(".claude/settings.json", JSON.stringify({ enabledPlugins: { "mflow@mflow-marketplace": true }, permissions: { allow: ["Bash(npm test)"], deny: ["Bash(git push * -f)"] } }));
+  assert.equal(states(run(p, "setup.mjs", ["plan"]).json).pushRules, "ask");
+  const w = run(p, "push-rules.mjs", ["write"]);
+  assert.equal(w.status, 0, w.stderr);
+  assert.equal(w.json.written, true);
+  const s = JSON.parse(p.read(".claude/settings.json"));
+  assert.deepEqual(s.enabledPlugins, { "mflow@mflow-marketplace": true }, "other keys stay");
+  assert.equal(s.permissions.allow[0], "Bash(npm test)", "the project's own rules stay first");
+  assert.ok(s.permissions.allow.includes("Bash(git push -u origin HEAD)"));
+  assert.ok(s.permissions.allow.includes("Bash(git push -u origin feat/*)"));
+  assert.ok(s.permissions.deny.includes("Bash(git push *--force*)") && s.permissions.deny.includes("Bash(git push *+*)"));
+  assert.equal(s.permissions.deny.filter((r) => r === "Bash(git push * -f)").length, 1, "a rule already there is not added twice");
+  assert.ok(!s.permissions.allow.some((r) => /^Bash\(git push( origin)?:?\*\)$|^Bash\(git push \*\)$/.test(r)), "no allow wide enough to take a force push");
+  assert.equal(run(p, "push-rules.mjs", ["write"]).json.written, false);
+  assert.equal(states(run(p, "setup.mjs", ["plan"]).json).pushRules, "current");
 });

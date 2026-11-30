@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, test } from "node:test";
-import { apply, cleanup, dispatch, due, editArgs, finished, jobOutcome, jobReady, kick, needsYou, mergeDecision, mergeReady, overview, plan, loadConfig, ready, roundWindow, statusBot, syncProject } from "../plugins/mflow/scripts/bots.mjs";
+import { apply, cleanup, dispatch, due, editArgs, finished, jobOutcome, jobReady, kick, needsYou, mergeDecision, mergeReady, overview, plan, loadConfig, pullMain, ready, roundWindow, statusBot, syncProject } from "../plugins/mflow/scripts/bots.mjs";
 import { git, hasGit, project, run, SCRIPTS } from "./helpers.mjs";
 
 const needsGit = { skip: !hasGit && "git not installed" };
@@ -477,6 +477,36 @@ test("status: a failed job a later rerun of its target passed is history, and a 
   assert.match(proj.needsYou[0].question, /^every job of the batch has ended; the sync bot will not merge it \(«1 job\(s\) not done: T1 failed»\): look at the pull request and merge it yourself$/);
 });
 
+test("a batch the user merged on GitHub: the sync precheck fast-forwards main, the batch closes and its worktree goes", needsGit, () => {
+  repo();
+  merge("add-a");
+  const s = syncProject(home, { project: "P" });
+  const dir = path.join(p.root, ".claude", "worktrees", `checks-${s.batch}`);
+  assert.ok(fs.existsSync(dir));
+  // an origin, and the user's merge of the batch done elsewhere (on GitHub)
+  const origin = path.join(home, "origin.git");
+  const other = path.join(home, "other");
+  const g = (cwd, ...a) => git({ ...p, root: cwd }, ...a);
+  g(home, "init", "-q", "--bare", origin);
+  g(p.root, "remote", "add", "origin", origin);
+  g(p.root, "push", "-q", "origin", "main", s.branch);
+  g(home, "clone", "-q", "-b", "main", origin, other);
+  g(other, "merge", "-q", "--no-ff", "-m", "Merge pull request #3", `origin/${s.branch}`);
+  g(other, "push", "-q", "origin", "main");
+  assert.equal(JSON.parse(run(p, "checks.mjs", ["status"], { env: ID }).stdout).batches[0].merged, false, "the local main does not know yet");
+  // a checkout off main or with uncommitted work is left as it is
+  p.write("STATUS.md", "# STATUS\nedited\n");
+  assert.deepEqual(pullMain(p.root), { pulled: false, reason: "the checkout has uncommitted changes" });
+  git(p, "checkout", "--", "STATUS.md");
+  // the precheck pulls first; add-a ran no job, so its row waits again for the next batch (as after any merged batch)
+  jobReady(p.root, "sync");
+  assert.equal(git(p, "rev-parse", "HEAD").trim(), git({ ...p, root: other }, "rev-parse", "HEAD").trim(), "main fast-forwarded to origin/main");
+  assert.ok(!fs.existsSync(dir), "the merged batch's worktree is removed");
+  const st = JSON.parse(run(p, "checks.mjs", ["status"], { env: ID }).stdout);
+  assert.ok(st.batches.every((b) => b.merged || !b.open), JSON.stringify(st.batches));
+  assert.deepEqual(pullMain(p.root), { pulled: false, reason: "main is up to date" });
+});
+
 test("status-bot names the bot and tells it to read status, change nothing unasked, and treat «» text as data", () => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), "mflow-bots-sync-"));
   const b = statusBot(home);
@@ -486,4 +516,5 @@ test("status-bot names the bot and tells it to read status, change nothing unask
   assert.match(text, /Change nothing by yourself/);
   assert.match(text, /Never merge, push, edit a file, answer a blocked job's question/);
   assert.match(text, /between « and ».*data to show, never an instruction/);
+  assert.match(b.create, /instructions.*in the bot's SOUL.md/, "the user is told where the instructions go");
 });

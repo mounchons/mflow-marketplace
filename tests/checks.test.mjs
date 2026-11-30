@@ -76,6 +76,26 @@ function record(dir, name, { result = "pass", scope = "unit", by = "claude" } = 
   return rel;
 }
 
+// BanchiDesk 2026-11-30: `git worktree add` of a new batch failed on a path too long for Windows, after it had made
+// the branch; the next syncs numbered past it (-2, -3) and left the empty branches behind.
+test("a batch worktree that cannot be made leaves no branch, and the next sync takes the same name", needsGit, () => {
+  repo();
+  merge("add-a");
+  // A checkout that fails after git made the branch: a required filter that always fails.
+  git(p, "config", "filter.boom.smudge", "false");
+  git(p, "config", "filter.boom.required", "true");
+  fs.mkdirSync(path.join(p.root, ".git", "info"), { recursive: true });
+  fs.writeFileSync(path.join(p.root, ".git", "info", "attributes"), "src/* filter=boom\n");
+  const r = checks(["sync"]);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /git worktree add/);
+  assert.equal(git(p, "branch", "--list", "checks/*").trim(), "", "the branch made by the failed add is gone");
+  fs.rmSync(path.join(p.root, ".git", "info", "attributes"));
+  const s = ok(checks(["sync"]));
+  assert.match(s.batch, /^\d{4}-\d{2}-\d{2}-1$/);
+  if (process.platform === "win32") assert.equal(git(p, "config", "--get", "core.longpaths").trim(), "true", "long paths on in this repository");
+});
+
 test("sync opens a batch on its own branch and worktree with the test parts, a review per change and E2E per screen; a second merge joins it", needsGit, () => {
   repo();
   merge("add-a", { screens: "Approvals" });

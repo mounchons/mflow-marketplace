@@ -336,10 +336,19 @@ function commitIn(dir, files, message) {
   return git(dir, ["rev-parse", "HEAD"]).out;
 }
 
+/** A batch worktree adds `.claude/worktrees/checks-<batch>/` before every path; on Windows with long paths off, a file
+ *  the main checkout holds can pass 260 characters there (BanchiDesk 2026-11-30: backlog files with Thai names). Git
+ *  handles longer paths itself once `core.longpaths` is on, set in this repository only. */
+function longPaths(main) {
+  if (process.platform !== "win32") return;
+  if (git(main, ["config", "--get", "core.longpaths"]).out === "true") return;
+  git(main, ["config", "core.longpaths", "true"]);
+}
 function ensureWorktree(main, b) {
   if (b.dir) return b.dir;
   const dir = path.join(main, WORKTREES, `checks-${b.name}`);
   if (fs.existsSync(dir)) throw new Error(`folder already exists: ${dir}`);
+  longPaths(main);
   must(git(main, ["worktree", "add", dir, b.branch]), "git worktree add");
   copyIncluded(main, dir);
   return dir;
@@ -375,7 +384,14 @@ export function sync(root, { dryRun = false } = {}) {
     const name = `${date}-${taken + 1}`;
     if (ignoreWorktrees(main)) warnings.push(`${WORKTREES}/ added to .gitignore in the main checkout: commit it`);
     const dir = path.join(main, WORKTREES, `checks-${name}`);
-    must(git(main, ["worktree", "add", "-b", `${PREFIX}${name}`, dir, "main"]), "git worktree add");
+    longPaths(main);
+    const add = git(main, ["worktree", "add", "-b", `${PREFIX}${name}`, dir, "main"]);
+    if (!add.ok) {
+      // A failed add can leave the new branch behind with no checklist on it; the next sync would number past it.
+      git(main, ["worktree", "prune"]);
+      if (git(main, ["rev-parse", "--verify", "-q", `refs/heads/${PREFIX}${name}`]).ok && !git(main, ["worktree", "list", "--porcelain"]).out.includes(`branch refs/heads/${PREFIX}${name}`)) git(main, ["branch", "-D", `${PREFIX}${name}`]);
+      must(add, "git worktree add");
+    }
     copyIncluded(main, dir);
     b = { name, branch: `${PREFIX}${name}`, file: `${DIR}/${name}.md`, dir, merged: false, ...parseDoc(""), jobs: testJobs(main, cfg.route) };
     created = true;

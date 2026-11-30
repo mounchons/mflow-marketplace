@@ -685,12 +685,15 @@ export function needsYou(cfg, kind) {
  * leaving the project idle until a bot's next round (ThawSi 2026-11-28: idle up to ten minutes between jobs). The
  * rounds still report and stand in if this fails.
  */
-export function kick(home, { project }, opts = {}) {
+export function kick(home, { project, skipKind }, opts = {}) {
   const cfg = loadConfig(home);
   const p = cfg.projects[project];
   if (!p) return { started: false, reason: `${project} is not in bots.json` };
   const autos = mflowAutomations();
   for (const kind of PRIORITY) {
+    // A run that failed does not start its own kind again at once: a failure that comes back each time (BanchiDesk
+    // 2026-11-30: a checks worktree path too long) would start a run every half minute. That kind waits for its round.
+    if (kind === skipKind) continue;
     for (const s of p.kinds[kind] || []) {
       if (!ready(home, { project, kind, as: s.agent }, opts).ok) continue;
       const a = autos.find((x) => x.name === automationName(kind, project, s.agent));
@@ -1320,7 +1323,7 @@ if (isMain) {
       out = end(home, { slot: opt("--slot"), result: opt("--result"), job: opt("--job"), note: opt("--note") });
       if (out.ended) {
         try {
-          out.next = kick(home, { project: out.project });
+          out.next = kick(home, { project: out.project, skipKind: out.result === "fail" ? out.kind : undefined });
         } catch (e) {
           out.next = { started: false, reason: String(e.message || e).split("\n")[0] };
         }

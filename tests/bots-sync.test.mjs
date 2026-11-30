@@ -332,6 +332,10 @@ test("kick starts the project's next job by priority; a blocked job's question i
     const k = kick(home, { project: "P" }, { codexHome: path.join(home, "none") });
     assert.deepEqual([k.started, k.kind, k.automation], [true, "fix", "a-fix"], "the fix goes before the review that is also ready");
     assert.deepEqual(o.calls().filter((c) => c[1] === "run"), [["automations", "run", "a-fix"]]);
+    // BanchiDesk 2026-11-30: a sync that failed the same way each time was started again every half minute by its end.
+    const after = kick(home, { project: "P", skipKind: "fix" }, { codexHome: path.join(home, "none") });
+    assert.equal(after.started, false, "a failed run's own kind waits for its round (and the review still yields to the fix)");
+    assert.equal(o.calls().filter((c) => c[1] === "run").length, 1, "no second start of the fix");
   } finally {
     o.cleanup();
   }

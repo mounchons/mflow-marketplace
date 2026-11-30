@@ -504,6 +504,23 @@ test("E2E: a failed screen gets a fix, and a fix of tests only goes straight to 
   assert.deepEqual(s.d.added.sort(), ["E1.3", "R1.2"]);
 });
 
+// ThawSi 2026-11-29: screens first run by antigravity got their reruns on antigravity after E2E went back to codex, and
+// no bot runs antigravity there, so 14 reruns waited for ever. A rerun goes to checks.route.e2e as it is now.
+test("an E2E rerun goes to checks.route.e2e, not to the agent of the screen's first run", needsGit, () => {
+  repo({ parts: false });
+  merge("add-a", { screens: "Approvals" });
+  ok(checks(["sync"]));
+  passTest();
+  ok(checks(["done", "EW1", "--batch", ok(checks(["next", "--as", "claude", "--job", "EW1"])).batch]));
+  ok(checks(["assign", "E1", "antigravity"]));
+  const t = ok(checks(["next", "--as", "antigravity", "--job", "E1"]));
+  assert.deepEqual(ok(checks(["done", "E1", "--record", record(t.dir, "e2e", { result: "fail", scope: "e2e Approvals", by: "antigravity" })])).added, ["F1"]);
+  const f = ok(checks(["next", "--as", "claude", "--job", "F1"]));
+  fixCommit(f.dir, "tests/e2e/approvals.spec.ts", "test('x', () => {});\n");
+  ok(checks(["done", "F1"]));
+  assert.equal(jobsOf()["E1.2"].agent, "claude", "the route says claude; antigravity ran only the first run");
+});
+
 test("two fixes done before the since run is taken share one since run, which starts each origin's next round; a fix is recorded without a claim", needsGit, () => {
   repo({ parts: false });
   merge("add-a");

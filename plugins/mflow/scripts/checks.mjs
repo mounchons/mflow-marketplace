@@ -667,6 +667,9 @@ function applyRules(b, j, cfg, { combined, fix, dir } = {}) {
     const agent = origin.startsWith("E") && !E2E_TOOLS.includes(cfg.route.fix) ? "claude" : cfg.route.fix;
     add({ id: nextId(b.jobs, "F"), kind: "fix", target: `${origin} round ${round}`, agent, waits });
   };
+  // A screen's next E2E run goes to checks.route.e2e as it is now, not to the agent of its first run: the route may have
+  // moved since (ThawSi 2026-11-29: reruns of screens first run by antigravity went to it after E2E went back to codex,
+  // and no bot ran them).
   const roundOf = (origin, kind) => b.jobs.filter((x) => x.kind === kind && x.id.split(".")[0] === origin).length + 1;
   const reviewRound = (origin, waits, full) => {
     const first = b.jobs.find((x) => x.id === origin);
@@ -698,7 +701,7 @@ function applyRules(b, j, cfg, { combined, fix, dir } = {}) {
   if (j.kind === "e2e" && j.state === "failed") addFix(j.id.split(".")[0], [j.id], j);
   if (j.kind === "fix" && j.state === "done") {
     const origin = originOf(j);
-    if (origin.startsWith("E") && fix.files.every(E2E_TEST)) add({ id: `${origin}.${roundOf(origin, "e2e")}`, kind: "e2e", target: b.jobs.find((x) => x.id === origin).target, size: "1 screen", agent: b.jobs.find((x) => x.id === origin).agent, waits: [j.id] });
+    if (origin.startsWith("E") && fix.files.every(E2E_TEST)) add({ id: `${origin}.${roundOf(origin, "e2e")}`, kind: "e2e", target: b.jobs.find((x) => x.id === origin).target, size: "1 screen", agent: cfg.route.e2e, waits: [j.id] });
     else {
       // One open test-since covers every fix done before it is taken.
       const since = b.jobs.find((x) => x.kind === "test-since" && x.state === "open");
@@ -715,7 +718,7 @@ function applyRules(b, j, cfg, { combined, fix, dir } = {}) {
         if (o === "tests") suitePassed(j.id);
         else if (o.startsWith("E")) {
           const first = b.jobs.find((x) => x.id === o);
-          add({ id: `${o}.${roundOf(o, "e2e")}`, kind: "e2e", target: first.target, size: "1 screen", agent: first.agent, waits: [j.id] });
+          add({ id: `${o}.${roundOf(o, "e2e")}`, kind: "e2e", target: first.target, size: "1 screen", agent: cfg.route.e2e, waits: [j.id] });
         } else reviewRound(o, [j.id], false);
       }
       // A fix that touched a screen's files: every E2E already passed runs again, once.
@@ -726,7 +729,7 @@ function applyRules(b, j, cfg, { combined, fix, dir } = {}) {
           // The screen's latest run passed (an open or failed one is on its way already).
           const latest = b.jobs.filter((x) => x.kind === "e2e" && x.id.split(".")[0] === o).pop();
           if (origins.includes(o) || latest.state !== "done") continue;
-          add({ id: `${o}.${roundOf(o, "e2e")}`, kind: "e2e", target: latest.target, size: "1 screen", agent: latest.agent, waits: [j.id] });
+          add({ id: `${o}.${roundOf(o, "e2e")}`, kind: "e2e", target: latest.target, size: "1 screen", agent: cfg.route.e2e, waits: [j.id] });
         }
       }
     }

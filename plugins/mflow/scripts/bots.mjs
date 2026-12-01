@@ -968,8 +968,9 @@ export function ready(home, { project, kind, as: tool }, opts = {}) {
   return mine;
 }
 /** The order the kinds of one project go in when several have a job ready (ThawSi 2026-11-28: F1–F3 waited behind
- *  the reviews, whose bot woke first each round). */
-export const PRIORITY = ["fix", "test", "e2e", "review", "sync"];
+ *  the reviews, whose bot woke first each round). Review before e2e since 0.68.5 (the user's answer 1 a, 2026-12-01):
+ *  BanchiDesk's R1 waited behind about 70 E2E jobs, and a review's fix of a screen file runs its passed E2E again. */
+export const PRIORITY = ["fix", "test", "review", "e2e", "sync"];
 
 /** What the automation was configured to call: the model and effort in bots.json, or "default" when it names none. This is
  *  the request, not a reading of what the agent used (the tools report that nowhere a script can read it). */

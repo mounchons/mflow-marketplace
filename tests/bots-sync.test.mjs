@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, test } from "node:test";
-import { apply, cleanup, dispatch, due, editArgs, finished, jobOutcome, jobReady, kick, needsYou, mergeDecision, mergeReady, overview, plan, loadConfig, pullMain, ready, roundWindow, statusBot, syncProject } from "../plugins/mflow/scripts/bots.mjs";
+import { apply, cleanup, dispatch, due, editArgs, finished, jobOutcome, jobReady, kick, needsYou, mergeDecision, mergeReady, overview, plan, loadConfig, PRIORITY, pullMain, ready, roundWindow, statusBot, syncProject } from "../plugins/mflow/scripts/bots.mjs";
 import { git, hasGit, project, run, SCRIPTS } from "./helpers.mjs";
 
 const needsGit = { skip: !hasGit && "git not installed" };
@@ -554,4 +554,10 @@ test("status-bot names the bot and tells it to read status, change nothing unask
   assert.match(text, /Never merge, push, edit a file, answer a blocked job's question/);
   assert.match(text, /between « and ».*data to show, never an instruction/);
   assert.match(b.create, /instructions.*in the bot's SOUL.md/, "the user is told where the instructions go");
+});
+
+// BanchiDesk 2026-12-01: with e2e before review, R1 waited behind about 70 E2E jobs (a day at Codex's cap), and a
+// review's fix of a screen file sends that screen's passed E2E round again. Reviews go first, so E2E runs on fixed code.
+test("a project's kinds go fix, test, review, e2e, sync", () => {
+  assert.deepEqual(PRIORITY, ["fix", "test", "review", "e2e", "sync"]);
 });

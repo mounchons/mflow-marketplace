@@ -1323,7 +1323,9 @@ if (isMain) {
       out = end(home, { slot: opt("--slot"), result: opt("--result"), job: opt("--job"), note: opt("--note") });
       if (out.ended) {
         try {
-          out.next = kick(home, { project: out.project, skipKind: out.result === "fail" ? out.kind : undefined });
+          // Only a pass starts its own kind again at once. A blocked or released run that ends the same way each time
+          // (BanchiDesk 2026-11-30: next refused every e2e run, 194 blocked runs in five hours) waits for its round.
+          out.next = kick(home, { project: out.project, skipKind: out.result === "pass" ? undefined : out.kind });
         } catch (e) {
           out.next = { started: false, reason: String(e.message || e).split("\n")[0] };
         }

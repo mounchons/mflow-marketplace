@@ -19,14 +19,14 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { findRoot, worktreeInfo } from "./lib.mjs";
+import { findRoot, worktreeInfo, isE2ETestFile } from "./lib.mjs";
 
 export const KINDS = ["test", "review", "e2e"];
 export const TOOLS = ["codex", "antigravity", "opencode"];
 const SKILL = { test: "mflow-test", review: "mflow-review", e2e: "mflow-e2e" };
 const RESULT = /^(docs\/reviews\/.+|STATUS\.md)$/;
-// E2E test files: a path with an `e2e` folder in it (tests/e2e/, src/tests/e2e/), never a document.
-const E2E_FILE = /(^|\/)e2e\/.+\.[cm]?[jt]sx?$/;
+// E2E test files: a path with an E2E folder in it (tests/e2e/, tests/App.E2E/; lib.mjs E2E_DIR), never a document.
+const E2E_FILE = { test: isE2ETestFile };
 const MAX_MESSAGE = 300;
 const HEAD_LINES = 15;
 const CONTROL = /[\u0000-\u001f\u007f]+/g;

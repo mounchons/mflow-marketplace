@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, test } from "node:test";
 import { git, hasGit, project, run, SCRIPTS } from "./helpers.mjs";
+import { isE2ETestFile } from "../plugins/mflow/scripts/lib.mjs";
 
 let p;
 afterEach(() => p?.cleanup());
@@ -522,6 +523,34 @@ test("E2E: a failed screen gets a fix, and a fix of tests only goes straight to 
   ok(checks(["done", "F2"]));
   const s = passTest("claude", { scope: "since abc1234", name: "since" });
   assert.deepEqual(s.d.added.sort(), ["E1.3", "R1.2"]);
+});
+
+// BanchiDesk 2026-11-30: its E2E tests live in tests/BanchiDesk.E2E/, done refused E2's record because only an `e2e/`
+// folder counted, the agent released E2 and left the record uncommitted, and next refused every job after that.
+test("E2E tests in a folder like App.E2E count as test files, and a released job's leftovers go to a stash so next goes on", needsGit, () => {
+  repo({ parts: false });
+  merge("add-a", { screens: "Approvals" });
+  ok(checks(["sync"]));
+  passTest();
+  const w = ok(checks(["next", "--as", "claude", "--job", "EW1"]));
+  fs.mkdirSync(path.join(w.dir, "tests/App.E2E/tests"), { recursive: true });
+  fs.writeFileSync(path.join(w.dir, "tests/App.E2E/tests/approvals.spec.ts"), "test('x', () => {});\n");
+  ok(checks(["done", "EW1", "--batch", w.batch, "--files", "tests/App.E2E/tests/approvals.spec.ts"]));
+  const e = ok(checks(["next", "--as", "claude", "--job", "E1"]));
+  record(e.dir, "e2e-left", { scope: "e2e Approvals" });
+  ok(checks(["release", "E1"]));
+  const again = ok(checks(["next", "--as", "claude", "--job", "E1"]));
+  assert.equal(again.job.id, "E1");
+  assert.equal(again.stashed, `checks ${again.batch} leftovers before E1`);
+  assert.equal(gitIn(again.dir, "status", "--porcelain").trim(), "", "the leftover record is in a stash");
+  assert.match(gitIn(again.dir, "stash", "list"), /leftovers before E1/);
+  const d = ok(checks(["done", "E1", "--batch", again.batch, "--record", record(again.dir, "e2e", { scope: "e2e Approvals" })]));
+  assert.equal(d.job.state, "done", "a record whose commit adds tests/App.E2E/ files is accepted");
+});
+
+test("lib.mjs: an E2E folder is e2e as a word in a path segment, any case", () => {
+  for (const f of ["tests/e2e/a.spec.ts", "e2e/a.spec.mjs", "tests/BanchiDesk.E2E/tests/a.spec.ts", "web-e2e/a.test.tsx", "src/app_e2e/x.ts"]) assert.ok(isE2ETestFile(f), f);
+  for (const f of ["src/e2ee/crypto.ts", "src/Kie2e/a.ts", "tests/e2e/README.md", "e2e.spec.ts"]) assert.ok(!isE2ETestFile(f), f);
 });
 
 // ThawSi 2026-11-29: screens first run by antigravity got their reruns on antigravity after E2E went back to codex, and

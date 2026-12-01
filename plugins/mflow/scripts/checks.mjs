@@ -36,7 +36,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { findRoot, loadConfig, readText, readJsonFile, withFileLock, writeFileAtomic, worktreeInfo, MARKER } from "./lib.mjs";
+import { findRoot, loadConfig, readText, readJsonFile, withFileLock, writeFileAtomic, worktreeInfo, MARKER, isE2ETestFile } from "./lib.mjs";
 import { status as pendingStatus, range as pendingRange, splitScreens, readRecord, tickTest, tickReview, parse as parsePending, render as renderPending } from "./pending.mjs";
 import { WORKTREES, includedFiles, ignoreWorktrees, list as listWorktrees } from "./worktree.mjs";
 
@@ -66,12 +66,12 @@ export const canTake = (tool, j) => tool === "any" || READ_KINDS.has(j.kind) || 
 export const DEFAULTS = { route: { test: "any", review: "claude", reviewMerge: "claude", fix: "claude", e2e: "claude" }, staleMinutes: 60, rounds: 3, jobsPerRun: 2, jobMinutes: 90 };
 // A fix that changes a file of a screen sends every E2E run already passed round again.
 const UI_FILE = /\.(cshtml|razor|tsx|jsx|vue|svelte|html|css|scss)$/i;
-const E2E_TEST = (f) => /(^|\/)e2e\/.+\.[cm]?[jt]sx?$/.test(f);
+const E2E_TEST = isE2ETestFile;
 const PENDING = "docs/reviews/pending.md";
 const COLS = ["Job", "Kind", "Target", "Size", "Agent", "Waits", "State", "Result"];
 const STATES = ["open", "done", "failed", "blocked"];
 // What a test or E2E record's commit may add to the pinned commit: documents of the checks, and E2E test files.
-const ALLOWED_AFTER_PIN = (f) => /^docs\/reviews\//.test(f) || /(^|\/)e2e\/.+\.[cm]?[jt]sx?$/.test(f);
+const ALLOWED_AFTER_PIN = (f) => /^docs\/reviews\//.test(f) || isE2ETestFile(f);
 
 function git(cwd, args, { input } = {}) {
   const r = spawnSync("git", ["-c", "core.quotePath=false", ...args], { cwd, encoding: "utf8", input, timeout: 120_000, maxBuffer: 16 * 1024 * 1024 });
@@ -546,7 +546,18 @@ export function next(root, { as, batch, job: only, kind } = {}) {
           continue;
         }
         const dir = ensureWorktree(main, b);
-        if (git(dir, ["status", "--porcelain"]).out) throw new Error(`${dir} has uncommitted changes; commit them (done) or drop them before the next job`);
+        // What a job left uncommitted when it was released (BanchiDesk 2026-11-30: E2's record, after done refused it)
+        // stopped every next of the batch for hours. With no job of this batch held, nobody is working there: the
+        // leftovers go to a stash, kept, and the queue goes on. While a job is held they may be its work, so stop.
+        let stashed = null;
+        if (git(dir, ["status", "--porcelain"]).out) {
+          const held = Object.keys(live).filter((k) => k.startsWith(`${b.name}/`));
+          if (held.length) throw new Error(`${dir} has uncommitted changes while ${held.join(", ")} is held; commit them (done) or drop them before the next job`);
+          const msg = `checks ${b.name} leftovers before ${j.id}`;
+          const s = git(dir, ["stash", "push", "--include-untracked", "-m", msg]);
+          if (!s.ok || git(dir, ["status", "--porcelain"]).out) throw new Error(`${dir} has uncommitted changes and git stash failed (${s.err || "still dirty"}); commit them (done) or drop them before the next job`);
+          stashed = msg;
+        }
         if (!b.pinned) {
           // Main as it is now: the older batch's merged fixes, and any merge since the last sync.
           const m = git(dir, ["merge", "--no-edit", "main"]);
@@ -566,7 +577,7 @@ export function next(root, { as, batch, job: only, kind } = {}) {
           const cap = loadConfig(main).e2eMaxWorkers;
           how += `. ${as} has no mflow hook on Playwright, so this is on you: every Playwright run you start passes --workers=${Math.min(2, cap)} (at most ${cap}, e2eMaxWorkers), names only the spec files of this job, and is never a whole-suite run or a package script that wraps Playwright; more browsers at once have crashed this machine`;
         }
-        return { batch: b.name, branch: b.branch, dir, file: b.file, pinned: b.pinned, job: j, how, reclaimed: stale.some((s) => s.key === `${b.name}/${j.id}`) };
+        return { batch: b.name, branch: b.branch, dir, file: b.file, pinned: b.pinned, job: j, how, reclaimed: stale.some((s) => s.key === `${b.name}/${j.id}`), ...(stashed ? { stashed } : {}) };
       }
     }
     return { job: null, busy, reason: skipped.length ? skipped.join("; ") : !open.length ? "no checks batch is open" : `no open ${kind ? `${kind} ` : ""}job for ${as} is ready`, batches: open.map((b) => b.name) };

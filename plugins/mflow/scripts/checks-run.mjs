@@ -25,7 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
-import { findRoot, loadConfig } from "./lib.mjs";
+import { findRoot, loadConfig, E2E_DIR } from "./lib.mjs";
 import { checksConfig, next, done, release, block, publish, touch, runsDir, TOOLS, READ_ONLY_TOOLS, REVIEW_READ_ONLY_TOOLS, READ_KINDS } from "./checks.mjs";
 
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -516,7 +516,7 @@ async function doJob(root, got, tool, cfg, sh) {
     const reps = pick(/^docs\/reviews\/code\/[^/]+\.md$/);
     if (reps.length === 1) [opts, explained] = [{ report: reps[0] }, reps];
   } else if (j.kind === "e2e-write" && finished) {
-    const tests = changed.map((c) => c.file).filter((f) => /(^|\/)e2e\//.test(f));
+    const tests = changed.map((c) => c.file).filter((f) => E2E_DIR.test(f));
     [opts, explained] = [{ files: tests }, tests];
   } else if (j.kind === "fix" && finished) {
     const files = changed.map((c) => c.file).filter((f) => !f.startsWith("docs/reviews/"));

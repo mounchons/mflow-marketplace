@@ -5,6 +5,11 @@ import os from "node:os";
 import path from "node:path";
 
 export const MARKER = path.join(".mflow", "config.json");
+// An E2E folder: a path segment that is `e2e`, or has it as a word set off by `.`, `-` or `_` (tests/e2e/,
+// tests/BanchiDesk.E2E/, web-e2e/), any case. Before 0.68.4 only `e2e/` counted, and done refused BanchiDesk's E2
+// record because its tests live in tests/BanchiDesk.E2E/ (2026-11-30).
+export const E2E_DIR = /(^|\/)(?:[^/]*[._-])?e2e(?:[._-][^/]*)?\//i;
+export const isE2ETestFile = (f) => E2E_DIR.test(f) && /\.[cm]?[jt]sx?$/.test(f);
 
 /** Read all of stdin (hook input JSON). Returns {} when empty or invalid. */
 export function readStdinJson() {

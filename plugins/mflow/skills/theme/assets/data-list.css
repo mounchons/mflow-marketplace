@@ -186,6 +186,35 @@
 }
 .app-table .app-empty-cell { color: var(--app-text-hint); }                          /* a dash for no value */
 
+/* Row actions: icon-only buttons side by side, never grouped behind an ellipsis (DataTable, "Row actions") */
+.app-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .25rem;
+}
+.app-row-actions .app-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--app-control-height-sm);
+  height: var(--app-control-height-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: var(--app-text-muted);
+  font-size: .875rem;
+  cursor: pointer;
+  transition: background-color .12s, color .12s;
+}
+.app-row-actions .app-icon-btn:hover { background: var(--app-bg); color: var(--app-heading); }
+.app-row-actions .app-icon-btn:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 1px; }
+.app-row-actions .app-icon-btn.is-danger:hover { background: var(--app-danger-subtle); color: var(--app-danger-text); }
+.app-row-actions .app-icon-btn:disabled { color: var(--app-text-hint); cursor: not-allowed; background: transparent; }
+@media (pointer: coarse) {
+  .app-row-actions .app-icon-btn { width: var(--app-touch-target); height: var(--app-touch-target); }
+}
+
 /* Footer: page size, "แสดง 1–20 จาก 248 รายการ", pager on the right */
 .app-table-foot {
   display: flex;

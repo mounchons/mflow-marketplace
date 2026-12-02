@@ -15,6 +15,7 @@
 - Devices: TODO (desktop and laptop only / plus tablet / every size including phones); acceptance sizes: TODO (e.g. 1366×768, 1920×1080)
 - Breakpoints: TODO (default: ≥ 1280 px expanded menu · 768–1279 px icon rail · < 768 px drawer opened by ☰)
 - Layout: fills the window; sidebar and content scroll separately; the top bar stays on top
+- Row actions: inline (each action its own icon button in the row, view, edit, others, danger last); `grouped` into a `Dropdown` only when the user asks
 - Quick view: a section (one icon, a short summary) in a `Dialog`; a whole record in a `SidePanel`
 - Icon sets: (none yet) <!-- one line per set when a screen adds one: its keys, icons and Thai state words, e.g. coverages: คุ้มครอง / คุ้มครองบางส่วน / ไม่คุ้มครอง -->
 - Date format: TODO (default `DD/MM/YYYY`, ค.ศ., today in Asia/Bangkok). One setting in the kit's format module drives the DatePicker, table columns and every displayed date; values sent to the server are ISO `YYYY-MM-DD`
@@ -40,7 +41,8 @@
 | A record's details or edit form beside the list | `SidePanel` | slides in from the right; full width when narrow |
 | A message in place (load error, warning, note) | `Alert` | the result of an action is a `Toast` instead |
 | Sections of one record | `Tabs` | active tab in the URL |
-| More actions | `Dropdown` | items filtered by permission |
+| More actions | `Dropdown` | items filtered by permission; `PageHeader` secondary actions; a row's actions only when Decisions says `Row actions: grouped` |
+| Actions on a row | `DataTable` `RowActions` | icon buttons side by side, each with a tooltip; not a dropdown |
 | Label for an icon-only button or a cut-off text | `Tooltip` | never the only place important information lives |
 | Waiting for content | `Loading` | spinner in a button, bar on a table or card, skeleton on first load |
 | A read-only record | `DetailView` | label and value pairs in the kit grid, grouped in cards |

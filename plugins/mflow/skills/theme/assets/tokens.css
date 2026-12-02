@@ -70,17 +70,20 @@
   --app-sidebar-active-text: #ffffff;
   --app-sidebar-accent: var(--app-primary);             /* active bar and icon: 6.44:1 */
 
-  /* Type: Inter sets Latin and digits, Noto Sans Thai sets Thai; JetBrains Mono for codes and amounts */
-  --app-font: "Inter", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Type: IBM Plex Sans Thai sets Thai, Latin and digits in one family (Sarabun only as a fallback);
+     IBM Plex Mono for codes and plate numbers. Weights 400, 500 and 600 only: nothing is set in 700. */
+  --app-font: "IBM Plex Sans Thai", "Sarabun", system-ui, -apple-system, "Segoe UI", sans-serif;
   --app-font-heading: var(--app-font);
-  --app-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
-  --app-font-size: 0.875rem;       /* body 14px */
-  --app-line-height: 1.6;          /* Thai vowels and tone marks need room */
-  --app-fs-display: 1.75rem;       /* 28 / 700 / -0.02em */
-  --app-fs-h1: 1.375rem;           /* page title 22 / 700 */
-  --app-fs-h2: 1.125rem;           /* section 18 / 600 */
-  --app-fs-h3: 0.875rem;           /* card title 14 / 600 */
-  --app-fs-small: 0.75rem;         /* 12 / 500, muted */
+  --app-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --app-font-size: 0.8125rem;      /* body 13px: dense back-office */
+  --app-line-height: 1.5;          /* Thai vowels and tone marks need room; never below 1.5 */
+  --app-fs-display: 1.75rem;       /* 28 / 600 / -0.02em, KPI values */
+  --app-fs-h1: 1.375rem;           /* page title 22 / 600 / -0.015em */
+  --app-fs-h2: 0.9375rem;          /* panel and section title 15 / 600 (the table card's title) */
+  --app-fs-h3: 0.8125rem;          /* card title 13 / 600 */
+  --app-fs-small: 0.75rem;         /* 12 / 400, muted: subtitles, a cell's second line, the table footer */
+  --app-fs-label: 0.6875rem;       /* 11 / 500, muted, tracked: field labels, table headers, menu group headings */
+  --app-fs-mono: 0.75rem;          /* 12: codes in the mono face sit one step smaller than the text around them */
 
   /* Shape and rhythm */
   --app-radius: 0.5rem;            /* buttons, inputs: 8px */
@@ -92,8 +95,13 @@
   --app-shadow-float: 0 10px 25px -5px rgba(15, 23, 42, .12), 0 8px 10px -6px rgba(15, 23, 42, .06); /* dialogs, side panels, the drawer */
   --app-motion: 250ms;             /* opening and closing only; the kit drops it under prefers-reduced-motion */
   --app-space-1: 0.25rem; --app-space-2: 0.5rem; --app-space-3: 1rem; --app-space-4: 1.5rem; --app-space-5: 2rem;
-  --app-control-height: 2.25rem;   /* inputs and default buttons: at least 36px */
-  --app-table-row-height: 2.75rem;
+  --app-control-height: 2rem;      /* inputs and default buttons: 32px (tablet and phone taps use --app-touch-target) */
+  --app-control-height-sm: 1.75rem; /* small buttons, the header search inputs, the page-size select: 28px */
+  --app-control-bg: var(--app-bg); /* every input is filled: a shade below the card, so it reads as "type here" without a frame */
+  --app-table-head-height: 2.125rem;   /* header row: 34px */
+  --app-table-search-height: 2.5rem;   /* header search row: 40px */
+  --app-table-row-height: 3.25rem;     /* body rows: 52px, room for a second line under a code or a name */
+  --app-panel-radius: var(--app-radius);  /* FilterPanel and the table card: 8px, a 1px border and no shadow */
 
   /* Layout. Breakpoints cannot be variables in media queries: they are a decision in
      docs/ui/design-system.md and appear only in the kit's stylesheet. */
@@ -167,8 +175,26 @@
 }
 .nav-pills { --bs-nav-pills-link-active-bg: var(--app-primary); }
 .nav-tabs, .nav-underline { --bs-nav-link-color: var(--app-text-muted); --bs-nav-link-hover-color: var(--app-heading); --bs-nav-underline-link-active-color: var(--app-primary-text); }
-.form-control:focus, .form-select:focus, .form-check-input:focus {
+/* Inputs are filled and inset: --app-control-bg with no visible frame, a frame on hover,
+   white with a primary border and the focus ring on focus, a danger border when invalid */
+.form-control, .form-select {
+  min-height: var(--app-control-height);
+  background-color: var(--app-control-bg);
+  border-color: transparent;
+  transition: border-color .15s, background-color .15s;
+}
+.form-control::placeholder { color: var(--app-text-hint); }
+.form-control:hover, .form-select:hover { border-color: var(--app-control-border); }
+.form-control:focus, .form-select:focus {
+  background-color: var(--app-surface);
   border-color: var(--app-primary);
-  box-shadow: 0 0 0 .25rem var(--app-focus-ring);
+  box-shadow: 0 0 0 3px var(--app-focus-ring);
+}
+.form-control:disabled, .form-select:disabled { background-color: var(--app-surface-muted); border-color: var(--app-border); color: var(--app-text-muted); }
+.form-control.is-invalid, .form-control[aria-invalid="true"],
+.form-select.is-invalid, .form-select[aria-invalid="true"] { background-color: var(--app-surface); border-color: var(--app-danger); }
+.form-check-input:focus {
+  border-color: var(--app-primary);
+  box-shadow: 0 0 0 3px var(--app-focus-ring);
 }
 .form-check-input:checked { background-color: var(--app-primary); border-color: var(--app-primary); }

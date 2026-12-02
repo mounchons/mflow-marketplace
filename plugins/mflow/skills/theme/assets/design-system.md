@@ -4,13 +4,13 @@
      Change the kit with /mflow:theme update; screens follow automatically. -->
 
 ## Decisions
-- Look: mflow house style (skills/theme/references/house-style.md): navy sidebar, white top bar, sky blue, Inter + Noto Sans Thai, Font Awesome 6 Free. Adapted: TODO (the customer's CI in the brand family, or none; any other change and why)
+- Look: mflow house style (skills/theme/references/house-style.md): navy sidebar, white top bar, sky blue, IBM Plex Sans Thai 13px, filter card and table from assets/data-list.css, Font Awesome 6 Free. Adapted: TODO (the customer's CI in the brand family, or none; any other change and why)
 - Button contrast: a) the kit's bright fills with white text, below AA for white text on a fill [ยืนยัน] (the user chose the bright fills, 2026-10-10; the other option, b) text-step fills that pass AA, is in skills/theme/references/house-style.md, "Contrast", for a customer who asks for it)
 - Breadcrumb: in the top bar (house style), so `PageHeader` has none
 - Palette: TODO (tokens in the Tokens file of AGENTS.md `## Stack`)
 - Hues: the house style's bright palette (`--app-hue-*`: sky, blue, indigo, violet, cyan, emerald, green, yellow, amber, red) for statuses, avatars, KPI tiles and category icons
 - Status colors: (none yet) <!-- one line per StatusBadge dictionary: status → hue, e.g. jobs: เปิดงาน blue · กำลังส่ง indigo · ส่งแล้ว cyan · ปิดงาน emerald · ยกเลิก red -->
-- Font: Inter + Noto Sans Thai, JetBrains Mono for codes and amounts (house style), or TODO
+- Font: IBM Plex Sans Thai, body 13px, IBM Plex Mono for codes and plate numbers (house style), or TODO
 - Density: TODO
 - Devices: TODO (desktop and laptop only / plus tablet / every size including phones); acceptance sizes: TODO (e.g. 1366×768, 1920×1080)
 - Breakpoints: TODO (default: ≥ 1280 px expanded menu · 768–1279 px icon rail · < 768 px drawer opened by ☰)
@@ -18,6 +18,7 @@
 - Quick view: a section (one icon, a short summary) in a `Dialog`; a whole record in a `SidePanel`
 - Icon sets: (none yet) <!-- one line per set when a screen adds one: its keys, icons and Thai state words, e.g. coverages: คุ้มครอง / คุ้มครองบางส่วน / ไม่คุ้มครอง -->
 - Date format: TODO (default `DD/MM/YYYY`, ค.ศ., today in Asia/Bangkok). One setting in the kit's format module drives the DatePicker, table columns and every displayed date; values sent to the server are ISO `YYYY-MM-DD`
+- Design skill: interface-design (or `frontend-design (interface-design not installed, the user's b, <date>)`; skills/theme/references/visual-direction.md, "Design skills")
 - Style guide: `/_styleguide` (dev/prototype only)
 - Kit lives in: TODO (the paths in AGENTS.md `## Stack`; `docs/ui/theme/` while the kit is a static preview, and a pointer to the frozen preview after port)
 

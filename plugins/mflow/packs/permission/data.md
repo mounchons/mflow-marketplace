@@ -16,12 +16,12 @@ Catalog tables are reference data, changed only by migrations. Role, grant and s
 | Column | Type | Rule |
 |---|---|---|
 | screen_id | text | primary key with grant_key; references screen |
-| grant_key | text | a standard kind `View`, `Manage`, `Approve`, `Import`, `Export`, or a checkbox split out later (`Delete`, `Publish`) |
+| grant_key | text | a standard kind `View`, `Manage`, `Approve`, `Cancel`, `Import`, `Export`, or a checkbox split out later (`Delete`, `Publish`) |
 | label_en | text | required |
 | label_th | text | required |
 | sort_order | int | column order in the grid |
 
-Every screen has a `View` row, and a row for each other standard kind only when the screen has an action of that kind (PERM-D04): `Approve` covers both approve and reject, `Import` the file import of the screen, `Export` the download of its list or report as a file. The grid shows one column per kind in the order View, Manage, Approve, Import, Export, then the split kinds, and a dash where a screen has no row.
+Every screen has a `View` row, and a row for each other standard kind only when the screen has an action of that kind (PERM-D04): `Approve` covers both approve and reject, `Cancel` cancelling or voiding a record already issued or approved, `Import` the file import of the screen, `Export` the download of its list or report as a file. The grid shows one column per kind in the order View, Manage, Approve, Cancel, Import, Export, then the split kinds, and a dash where a screen has no row.
 
 ## screen_action
 

@@ -3,11 +3,15 @@
 Example people used in the scenarios: Dao (member of {superadmin}), Krit (member of role Sales-North), Nok (member of role Planning), Ploy (an account of {org} ORG-005 on the {org_portal}). Screen codes (`HOME`, `ORDERS`, `NEWS`, `CUSTOMERS`, `ROLES`) and scope codes (`C001`…) are examples; the project's catalog replaces them.
 
 ### Requirement: Screen, grant and action catalog
-The system SHALL hold a catalog of the {staff_portal} screens that can be granted. Each screen SHALL have a View checkbox and, of the standard checkboxes Manage, Approve, Import and Export, exactly those for which the screen has an action: View SHALL cover opening the screen, reading, preview and downloading a record's attachments; Manage SHALL cover create, edit, delete and every other write action no other checkbox covers; Approve SHALL cover both approving and rejecting; Import SHALL cover every step of the screen's file import; Export SHALL cover downloading the screen's list or report as a file. A checkbox split out later (such as Delete or Publish) SHALL be added to the screens that need it. Each fine-grained action `<SCREEN>.<Action>` SHALL belong to exactly one checkbox of its own screen. Every screen SHALL have at least one checkbox and every checkbox SHALL cover at least one action. The catalog SHALL change only through a database migration. Screens that need no right (sign-in, forgot password, help, the session warning) SHALL not be in the catalog. (PERM-D03, PERM-D04)
+The system SHALL hold a catalog of the {staff_portal} screens that can be granted. Each screen SHALL have a View checkbox and, of the standard checkboxes Manage, Approve, Cancel, Import and Export, exactly those for which the screen has an action: View SHALL cover opening the screen, reading, preview and downloading a record's attachments; Manage SHALL cover create, edit, delete and every other write action no other checkbox covers; Approve SHALL cover both approving and rejecting; Cancel SHALL cover cancelling or voiding a record already issued or approved, and SHALL not be folded into Approve or Manage; Import SHALL cover every step of the screen's file import; Export SHALL cover downloading the screen's list or report as a file. A checkbox split out later (such as Delete or Publish) SHALL be added to the screens that need it. Each fine-grained action `<SCREEN>.<Action>` SHALL belong to exactly one checkbox of its own screen. Every screen SHALL have at least one checkbox and every checkbox SHALL cover at least one action. The catalog SHALL change only through a database migration. Screens that need no right (sign-in, forgot password, help, the session warning) SHALL not be in the catalog. (PERM-D03, PERM-D04)
 
 #### Scenario: Action belongs to one checkbox
 - **WHEN** the catalog is read for `ORDERS.Approve` and `ORDERS.Reject`
 - **THEN** both are covered by the Approve checkbox of `ORDERS` and by no other checkbox
+
+#### Scenario: Cancel is its own checkbox
+- **WHEN** the catalog is read for `ORDERS.Cancel`
+- **THEN** it is covered by the Cancel checkbox of `ORDERS`, and a role holding Approve but not Cancel sees the Approve button and not the Cancel button
 
 #### Scenario: Catalog integrity
 - **WHEN** the catalog check runs after the migrations
@@ -226,7 +230,7 @@ A holder of `ROLES.Create` SHALL create a role with a required name of at most {
 - **THEN** the role holds View on {permission.new_role_screen} only, and its members see only that screen and Help
 
 ### Requirement: Set grants per screen
-A holder of `ROLES.SetPermissions` SHALL tick the checkboxes of each catalog screen for a role on the role's page. The grid SHALL list every catalog screen, one row each in menu order, with one column per checkbox kind the catalog holds in the order View, Manage, Approve, Import, Export and then any split kind, show a checkbox only where the screen has it and a dash elsewhere, and list under each checkbox the buttons it covers. Without `ROLES.SetPermissions` the grid SHALL show read only. Ticking any checkbox other than View SHALL tick View; unticking View SHALL untick the screen's other checkboxes. Saving SHALL ask for confirmation and apply at the members' next sign-in; a failed save SHALL keep the previous rights and show an error. (PERM-D05, PERM-D07)
+A holder of `ROLES.SetPermissions` SHALL tick the checkboxes of each catalog screen for a role on the role's page. The grid SHALL list every catalog screen, one row each in menu order, with one column per checkbox kind the catalog holds in the order View, Manage, Approve, Cancel, Import, Export and then any split kind, show a checkbox only where the screen has it and a dash elsewhere, and list under each checkbox the buttons it covers. Without `ROLES.SetPermissions` the grid SHALL show read only. Ticking any checkbox other than View SHALL tick View; unticking View SHALL untick the screen's other checkboxes. Saving SHALL ask for confirmation and apply at the members' next sign-in; a failed save SHALL keep the previous rights and show an error. (PERM-D05, PERM-D07)
 
 #### Scenario: Grant Manage
 - **WHEN** Dao ticks Manage on `ORDERS` for Viewers and confirms

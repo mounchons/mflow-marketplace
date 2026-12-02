@@ -107,6 +107,7 @@
      docs/ui/design-system.md and appear only in the kit's stylesheet. */
   --app-sidebar-width: 15rem;      /* expanded: 240px */
   --app-rail-width: 4.75rem;       /* icon rail */
+  --app-nav-item-height: 2rem;     /* sidebar menu item on a wide screen: 32px; the rail and the drawer use --app-touch-target */
   --app-topbar-height: 3.75rem;    /* 60px */
   --app-banner-height: 2.125rem;   /* PrototypeBanner */
   --app-main-pad-x: 1.5rem;        /* the kit reduces both on narrower windows */

@@ -90,8 +90,8 @@ Common icons: house, gauge (dashboard), truck, file-invoice, receipt, users, use
 
 **Sidebar** (expanded, 240px): full height in `--app-sidebar-bg`.
 - Brand block on top: a 28px rounded square logo (when the customer has no logo, a gradient tile with the product's initial, like the kit's "B" mark, from primary to secondary `[อนุมาน]`) and the product name in white, 600; a hairline in `--app-sidebar-border` under it.
-- Groups (MAIN, MASTER DATA, SETTING): heading 11px, uppercase, tracked, `--app-sidebar-muted`.
-- Items: icon 16px and label 14px in `--app-sidebar-text`, about 40px tall `[อนุมาน]`, radius 8px, inset 8px from the edges; hover `--app-sidebar-hover-bg`.
+- Groups (MAIN, MASTER DATA, SETTING): heading in the 11px label step (500, tracked) in `--app-sidebar-muted`, padded 16px 20px 4px, so a group sits close under its heading; Latin headings uppercase.
+- Items: 32px tall on a wide screen (`--app-nav-item-height`), icon 16px and label in the body size, 13 / 500, in `--app-sidebar-text`, 12px between icon and label, padded 0 8px, radius 4px, 2px apart and inset 12px from the edges; hover `--app-sidebar-hover-bg`. In the icon rail and the drawer, used by touch, items keep `--app-touch-target` (40px). Sized as in the blue sample screen and as the D4DCloud kit applied it (2026-12-02).
 - Active item: `--app-sidebar-active-bg`, a 3px bar in `--app-sidebar-accent` at the sidebar's left edge, label in `--app-sidebar-active-text`, icon in the accent.
 - Count badge on the right: a small pill, muted on dark; on the active item it takes the primary tint.
 - Footer: the app version and a status dot ("v1.0.0 · Online").
@@ -99,7 +99,7 @@ Common icons: house, gauge (dashboard), truck, file-invoice, receipt, users, use
 - **Rail** (mflow's medium state, not in the kit): the same colors and active bar, icons only, labels in tooltips.
 
 **Top bar** (60px, white, 1px `--app-border` underneath):
-- Left: ☰, then the breadcrumb (house icon for the first crumb, chevrons between crumbs, the current page in 600). In the house style the breadcrumb lives here, so `PageHeader` shows no breadcrumb of its own.
+- Left: ☰, then the breadcrumb (house icon for the first crumb, chevrons between crumbs, 12px (`--app-fs-small`), the current page in 500 and `--app-heading`). In the house style the breadcrumb lives here, so `PageHeader` shows no breadcrumb of its own.
 - Right, in order: the global search (a field in `--app-bg`, radius 8px, placeholder "ค้นหาทั้งระบบ…", a shortcut hint `Ctrl K`, shown as `⌘K` on a Mac), the bell with a red dot for unread items, the scope chip (an initials square and the current branch or tenant), and the user (initials on a gradient circle, name over role in small muted text).
 
 **Page header** (on `--app-bg`, under the top bar): page title, a muted subtitle with counts and freshness ("รวม 1,247 ราย · อัปเดตล่าสุด 2 นาทีที่แล้ว"), actions on the right: icon buttons (refresh), outline buttons (import, an export dropdown), then the one primary button with its icon. A KPI strip may follow: cards with a small label, a 28px value (mono for money), a change line in the success or danger text step with an arrow, and a tinted icon square in the corner.

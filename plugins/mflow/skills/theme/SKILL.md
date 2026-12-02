@@ -11,6 +11,8 @@ Run this before the first `/mflow:screen`. Run `/mflow:theme update <what>` to c
 
 Stack: read AGENTS.md `## Stack`. If `docs/decisions/discuss/AGENDA.md` shows `tech-stack` or `code-structure` not yet approved, say so once, since the kit is built on them; it is advice, and the user decides whether to go on. If `## Stack` is missing or its profile is `TODO`, ask first, as "Asking" in `${CLAUDE_PLUGIN_ROOT}/skills/init/references/stacks.md` describes, and write the section before anything else. Paths and names below are for the `mvc-htmx` profile. Under another profile, use the matching rows of `## Stack` (tokens file, app shell, components, style guide, prototype-mode flag) and keep every contract.
 
+Who does the work: run this skill in the main session, from the first step to the last, in every mode (preview, port, every `update`). Do not hand it, or a part of it, to a subagent (the `Agent` tool: `general-purpose`, `fork` or any other) unless the user asks for one in this session. A subagent starts without the design skill, the house style and the user's answers unless its brief carries them all, and the user cannot watch it work. A read-only search over many files may still go to `Explore`; the building and the edits stay here.
+
 ## Where the kit is built
 
 - **In the stack** (the default): steps 1 to 6 below.

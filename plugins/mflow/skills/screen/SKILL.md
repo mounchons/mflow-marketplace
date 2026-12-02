@@ -7,6 +7,8 @@ argument-hint: "inventory [@source] | <screen-name> <what to build or change>"
 
 A prototype screen is a model-home room: real walls and switches (real views, routing, ViewModels, components), power from a temporary generator (fake repositories reading JSON). When the customer approves, only the generator is swapped for EF Core; the room stays.
 
+Who does the work: run this skill in the main session, from the first step to the last, in every mode (inventory, creating a screen, adjusting one; one screen or several). Do not hand it, or a part of it, to a subagent (the `Agent` tool: `general-purpose`, `fork` or any other) unless the user asks for one in this session. A subagent starts without the design skill, the house style and the user's answers unless its brief carries them all, and the user cannot watch it work. A read-only search over many files may still go to `Explore`; the building and the edits stay here.
+
 ## Preconditions
 
 These apply to creating and adjusting a screen. `inventory` needs none of them: it only writes `docs/ui/screens.md` and hotspot rows, so it can run while the kit is still a static preview.

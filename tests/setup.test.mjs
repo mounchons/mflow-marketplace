@@ -35,6 +35,7 @@ test("a first run asks about every optional part once; the answers are kept and 
 
   // What init does on the yes answers; then a rerun with the same plugin has nothing to write.
   assert.equal(run(p, "agent-skills.mjs", ["write"]).status, 0);
+  assert.equal(run(p, "agy-plugin.mjs", ["write"]).status, 0);
   assert.equal(run(p, "worktree.mjs", ["setup"]).status, 0);
   const third = run(p, "setup.mjs", ["plan"]).json;
   assert.deepEqual([states(third).agentSkills, states(third).worktree, states(third).webCopy], ["current", "current", "declined"]);
@@ -46,6 +47,7 @@ test("a project set up before 0.59, with no answers kept, is refreshed where its
   git(p, "init", "-q");
   assert.equal(run(p, "vendor.mjs", ["write"]).status, 0);
   assert.equal(run(p, "agent-skills.mjs", ["write"]).status, 0);
+  assert.equal(run(p, "agy-plugin.mjs", ["write"]).status, 0);
   const plan = run(p, "setup.mjs", ["plan"]).json;
   // Same plugin: the copies are current; the worktree part was never offered.
   assert.deepEqual([states(plan).agentSkills, states(plan).webCopy, states(plan).worktree], ["current", "current", "ask"]);

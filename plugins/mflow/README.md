@@ -29,7 +29,7 @@ claude --plugin-dir ./mflow-marketplace/plugins/mflow
 
 ตรวจความถูกต้องหลังแก้ไฟล์: `claude plugin validate ./plugins/mflow`
 
-## คำสั่ง (v0.70)
+## คำสั่ง (v0.71)
 
 ไม่แน่ใจว่าใช้คำสั่งไหน: `/mflow:help <สถานการณ์>` ทุกคำสั่งจบด้วยสรุปว่าอะไรเปลี่ยน กับคำสั่งถัดไปหนึ่งคำสั่ง (เขียนลงส่วน Now ของ STATUS.md ด้วย)
 
@@ -236,6 +236,8 @@ mflow/
 │   ├─ apply-all.mjs       ← สถานะของ /mflow:apply-all (ระหว่างรันอยู่ใน .git จบแล้วที่ docs/reviews/apply-all/): แผนจากเอกสาร discuss ที่ approve แล้ว, ขั้นถัดไป, เพดานรอบ, ด่านตรวจก่อน merge
 │   ├─ monitor.mjs         ← หน้า /mflow:monitor (.git/mflow/monitor.html): feature จาก story map, discuss, branch เทียบ main, merge, change, ลำดับงานพร้อมคำสั่ง อ่านอย่างเดียว
 │   ├─ next.mjs            ← งานที่ทำต่อได้: change ที่เปิดอยู่, branch feat/* ที่ยังไม่ merge, Later changes ที่ยังไม่ได้สร้าง (0.61)
+│   ├─ agy-plugin.mjs      ← plugin ของ Antigravity CLI ใน .agents/plugins/mflow/: ทุกคำสั่งเป็น skill ชื่อ mflow:<ชื่อ> และ opsx:*, กฎ และ hook (0.71)
+│   ├─ agy-hook.mjs        ← hook ของ mflow (briefing, E2E guard, STATUS guard) ในรูปแบบของ agy (0.71)
 │   ├─ agent-skills.mjs    ← สร้าง skill mflow-test, mflow-review, mflow-e2e ให้ Codex และ OpenCode ใน .agents/skills/ และ E2E guard ใน .codex/hooks.json
 │   ├─ vendor.mjs          ← สำเนา plugin ใน .claude/skills/mflow/ สำหรับ Claude Code on the web: plan, write, status (0.38.1)
 │   ├─ results.mjs         ← ผล test/review/e2e ของ Codex หรือ agy ที่ยัง commit ไม่ได้: uncommitted, command (claude -p บน Sonnet commit ให้) (0.54)
@@ -276,7 +278,17 @@ tool ในทะเบียน ได้แก่ `codex`, `antigravity` (Anti
 - `antigravity` ลองกับ agy 1.5.16 แล้ว ทั้ง analyze, review และ code
 - review ใช้ plan mode, sandbox และไฟล์ settings ที่ห้าม agy เขียนไฟล์ ส่วนคำสั่ง shell กันได้ด้วย plan mode ไม่ใช่ sandbox จึงยังไม่แน่นเท่า read-only ของ Codex
 - code รันด้วย `--dangerously-skip-permissions` ใน worktree
-- ถ้าเปิด `agy` เองแล้วจะ apply ให้สั่งว่า "ใช้ skill openspec-apply-change กับ change `<ชื่อ>`" เพราะ agy ไม่มี `/opsx:apply`
+- (0.71) เปิด `agy` เองในโปรเจกต์แล้วพิมพ์คำสั่งเดียวกับใน Claude Code ได้ทุกคำสั่ง เช่น `/mflow:discuss 05`, `/opsx:apply <change>` ดู "ใช้ mflow ใน Antigravity CLI" ข้างล่าง
+
+### ใช้ mflow ใน Antigravity CLI (0.71)
+
+`/mflow:init` (ใน Claude Code) เขียน plugin ของ agy ไว้ที่ `.agents/plugins/mflow/` พร้อม skill ของ Codex agy โหลดเองจาก repo ไม่ต้องติดตั้ง แล้วสลับทำงานกับ Claude Code ได้บนโปรเจกต์เดียวกัน:
+
+- ทุกคำสั่งพิมพ์เหมือนใน Claude Code: `/mflow:discuss 05`, `/mflow:screen …`, `/opsx:propose`, `/opsx:apply <change>`, `/opsx:archive`, `/opsx:explore`
+- `/mflow:test`, `/mflow:review`, `/mflow:e2e`, `/mflow:test-pr` ใช้ skill ใน `.agents/skills/mflow-*` ชุดเดียวกับ Codex; `/mflow:subagent` ใช้ได้เฉพาะ Claude Code
+- hook ของ mflow ทำงานใน agy ด้วย: briefing ตอนเริ่ม session, E2E guard (จำกัด browser) และ STATUS guard ก่อน `git commit`
+- คำถามแบบมีตัวเลือกถามเป็นข้อความ `1 a, 2 b`; ไม่มี subagent และ plan mode; STATUS.md เป็นตัวส่งต่องานระหว่างสอง tool
+- อัปเกรด mflow ได้จาก `/mflow:init` ใน Claude Code เท่านั้น (สำเนาถูก commit ไว้ในโปรเจกต์ ประมาณ 3 MB)
 
 Codex และ tool อื่นไม่ได้เรียก `/mflow:*` (คำสั่งเหล่านี้ทำงานใน Claude Code เท่านั้น) tool อื่นได้ทุกอย่างที่ต้องใช้จาก brief
 

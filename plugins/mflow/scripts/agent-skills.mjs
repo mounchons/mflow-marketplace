@@ -20,7 +20,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { findRoot, frontmatter, realInside, writeFileAtomic } from "./lib.mjs";
+import { findRoot, frontmatter, realInside, refuseInAgyCopy, writeFileAtomic } from "./lib.mjs";
 
 const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const VERSION = JSON.parse(fs.readFileSync(path.join(PLUGIN, ".claude-plugin", "plugin.json"), "utf8")).version;
@@ -259,6 +259,7 @@ function planHook(root, skills) {
 }
 
 export function plan(root) {
+  refuseInAgyCopy(PLUGIN);
   const skills = SKILLS.map((skill) => {
     const was = installed(root, skill.name);
     if (was === null) {

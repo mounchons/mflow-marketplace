@@ -460,6 +460,17 @@ export function unloggedWork(root, git, { since, head = null, baseline = null })
 }
 
 /** Per-session scratch state lives in the OS temp dir, so nothing needs gitignoring. */
+/**
+ * Stop a script that generates copies when it runs from mflow's copy for the Antigravity CLI
+ * (.agents/plugins/mflow, marked by .mflow-agy.json): its skills are already generated, so building from them
+ * again would wrap them twice. Only the installed plugin, through /mflow:init in Claude Code, writes copies.
+ */
+export function refuseInAgyCopy(pluginRoot) {
+  if (fs.existsSync(path.join(pluginRoot, ".mflow-agy.json"))) {
+    throw new Error("This is mflow's copy for the Antigravity CLI, which cannot write copies of itself: run /mflow:init in Claude Code, where the installed plugin writes them.");
+  }
+}
+
 export function sessionStateFile(sessionId) {
   const dir = path.join(os.tmpdir(), "mflow-sessions");
   fs.mkdirSync(dir, { recursive: true });

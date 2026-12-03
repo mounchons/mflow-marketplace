@@ -8,7 +8,8 @@
 //
 // Parts:
 //   agentSkills    .agents/skills/mflow-* for Codex, OpenCode and Antigravity, and the E2E guard in
-//                  .codex/hooks.json (agent-skills.mjs)
+//                  .codex/hooks.json (agent-skills.mjs); the plugin for the Antigravity CLI in .agents/plugins/mflow,
+//                  every /mflow:* command with mflow's hooks (agy-plugin.mjs)
 //   worktree       .claude/worktrees/ ignored, pending.md merged line by line, .worktreeinclude (worktree.mjs setup)
 //   webCopy        the copy for Claude Code on the web in .claude/skills/mflow/ (vendor.mjs)
 //   pushRules      the allow and deny rules in .claude/settings.json that let an agent push by itself, never force
@@ -29,6 +30,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { MARKER, findRoot, loadConfig, readJsonFile, writeFileAtomic } from "./lib.mjs";
 import { plan as skillsPlan } from "./agent-skills.mjs";
+import { plan as agyPlan } from "./agy-plugin.mjs";
 import { setup as worktreeSetup } from "./worktree.mjs";
 import { vendorPlan, vendorStatus } from "./vendor.mjs";
 import { plan as openspecPlan } from "./openspec-config.mjs";
@@ -56,14 +58,18 @@ function agentSkillsPart(root, answer) {
   const changing = p.skills.filter((s) => s.state === "create" || s.state === "update");
   const present = p.skills.some((s) => s.state !== "create" && s.state !== "foreign" && s.state !== "refused");
   const hookChanges = p.hook.state === "create" || p.hook.state === "update";
-  const state = stateOf(answer, present, changing.length > 0 || hookChanges);
+  // The Antigravity plugin goes with the skills: a newer mflow brings a newer copy on the same answer.
+  const agy = agyPlan(root);
+  const agyChanges = agy.state === "create" || agy.state === "update";
+  const state = stateOf(answer, present, changing.length > 0 || hookChanges || agyChanges);
   const part = {
     part: "agentSkills",
     state,
     skills: changing.map((s) => `${s.name}: ${s.state}${s.from ? ` (from ${s.from})` : ""}`),
     hook: p.hook.state,
+    agy: agy.state === "update" ? `update (from ${agy.from})` : agy.state,
   };
-  const notes = [...foreign.map((s) => s.note), ...(p.hook.note ? [p.hook.note] : [])];
+  const notes = [...foreign.map((s) => s.note), ...(p.hook.note ? [p.hook.note] : []), ...(agy.note ? [agy.note] : [])];
   if (notes.length) part.note = notes.join("; ");
   if (state === "current" && foreign.length) part.state = "foreign";
   // A hook file mflow cannot merge into needs a person even when nothing else changes.

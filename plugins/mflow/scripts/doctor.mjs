@@ -16,6 +16,7 @@ import { list as listConsultations } from "./consult.mjs";
 import { projectDir, status as subagentStatus } from "./apply-subagent.mjs";
 import { plan as openspecConfigPlan } from "./openspec-config.mjs";
 import { status as agentSkillsStatus } from "./agent-skills.mjs";
+import { status as agyPluginStatus } from "./agy-plugin.mjs";
 import { vendorStatus } from "./vendor.mjs";
 
 const PLUGIN = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -187,6 +188,13 @@ function projectChecks() {
   if (["current", "outdated"].includes(e2eSkill?.state) && agentHook.state !== "current") {
     add("codex-e2e-guard", "warn", `.codex/hooks.json ${agentHook.state === "missing" ? "has no entry for mflow's E2E guard" : agentHook.state === "outdated" ? "has an older entry for mflow's E2E guard" : `cannot be read (${agentHook.note})`}, so Codex runs no Playwright under mflow`, agentHook.state === "unreadable" ? "Fix the file, then run /mflow:init" : "Run /mflow:init: it writes the entry; then approve it in Codex's /hooks");
   }
+
+  // The plugin for the Antigravity CLI (agy), written with the skills above: every /mflow:* command in agy.
+  const agy = agyPluginStatus(root);
+  if (agy.state === "foreign") add("agy-plugin", "info", `${agy.path} is not mflow's (no .mflow-agy.json), so mflow leaves it alone and writes none there`);
+  else if (agy.state === "outdated") add("agy-plugin", "warn", `${agy.path} is mflow ${agy.installed}, the plugin is ${plugin}`, "Run /mflow:init in Claude Code: it writes the Antigravity plugin again");
+  else if (agy.state === "current") add("agy-plugin", "ok", `plugin for the Antigravity CLI: mflow ${plugin}`);
+  else if (agentSkills.some((s) => s.state === "current" || s.state === "outdated")) add("agy-plugin", "info", `no plugin for the Antigravity CLI yet (${agy.path}); /mflow:init writes it with the skills for Codex and OpenCode`);
 
   // The copy for Claude Code on the web: the web installs no plugins, so a session there loads mflow only from it.
   const copy = vendorStatus(root);

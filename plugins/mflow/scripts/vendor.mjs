@@ -16,7 +16,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { findRoot, readJsonFile, realInside, writeFileAtomic } from "./lib.mjs";
+import { findRoot, readJsonFile, realInside, refuseInAgyCopy, writeFileAtomic } from "./lib.mjs";
 
 export const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const DEST = ".claude/skills/mflow";
@@ -89,6 +89,7 @@ export function vendorPlan(root) {
 }
 
 export function vendorWrite(root) {
+  refuseInAgyCopy(PLUGIN_ROOT);
   const plan = vendorPlan(root);
   if (plan.self || plan.foreign) return plan;
   const dest = path.join(root, DEST);

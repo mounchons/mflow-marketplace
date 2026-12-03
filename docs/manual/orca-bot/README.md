@@ -1,41 +1,45 @@
 # คู่มือ Bot ของ Orca สำหรับ mflow: ใครทำงานอะไร และเปลี่ยนเองอย่างไร
 
-ใช้กับ mflow 0.62.9 ขึ้นไป เขียนเมื่อ 2026-11-28 ค่าในตัวอย่างเป็นค่าจริงของเครื่องนี้ (`D:\orca`, โปรเจกต์ ThawSi)
+ใช้กับ mflow 0.62.9 ขึ้นไป เขียนเมื่อ 2026-11-28 ปรับค่าให้ตรงเครื่องเมื่อ 2026-12-03 (mflow 0.70.0) ค่าในตัวอย่างเป็นค่าจริงของเครื่องนี้ (`D:\orca`, โปรเจกต์ ThawSi และ BanchiDesk)
+
+ขั้นตอนเปลี่ยน Bot, provider (agent), model และ effort แบบละเอียดทีละขั้น (ค่าที่ใส่ได้, การย้ายงานที่ค้าง, การตรวจว่ามีผลจริง) อยู่ในคู่มือบนเครื่อง `D:\orca\docs\manual\change-bot-provider-model-effort.md`
 
 ## 1. ภาพรวม: 3 ชั้น
 
 ```
-Bot ใน Orca (ตัวสั่งงาน)          automation ของโปรเจกต์ (ตัวทำงาน)        ผลงาน
-mflow-sync   ตื่น :00 :10 …  ──►  mflow sync   ThawSi claude   ──►  batch + draft PR
-mflow-test   ตื่น :02 :12 …  ──►  mflow test   ThawSi codex    ──►  record ของ test
-mflow-review ตื่น :04 :14 …  ──►  mflow review ThawSi claude   ──►  รายงาน review
-mflow-e2e    ตื่น :06 :16 …  ──►  mflow e2e    ThawSi claude   ──►  E2E test + record
-mflow-fix    ตื่น :08 :18 …  ──►  mflow fix    ThawSi claude   ──►  commit แก้โค้ด
+Bot ใน Orca (ตัวสั่งงาน)          automation ของโปรเจกต์ (ตัวทำงาน)          ผลงาน
+mflow-sync   ตื่น :00 :10 …  ──►  mflow sync   <โปรเจกต์> claude   ──►  batch + draft PR
+mflow-test   ตื่น :02 :12 …  ──►  mflow test   <โปรเจกต์> codex    ──►  record ของ test
+mflow-review ตื่น :04 :14 …  ──►  mflow review <โปรเจกต์> codex    ──►  รายงาน review
+                                  mflow review <โปรเจกต์> claude   ──►  review หลัง fix
+mflow-e2e    ตื่น :06 :16 …  ──►  mflow e2e    <โปรเจกต์> codex    ──►  E2E test + record
+mflow-fix    ตื่น :08 :18 …  ──►  mflow fix    <โปรเจกต์> codex    ──►  commit แก้โค้ด
 ```
 
 - **Bot** (5 ตัวในแถบ Bots) ตื่นทุก 10 นาที **เฉพาะเมื่อมีงาน** (precheck `due`) แล้วสั่ง automation ของโปรเจกต์ที่มีงานพร้อม (`dispatch`) และปิด terminal ของรอบที่จบแล้ว (`cleanup`) Bot ไม่ได้ทำงานเอง เพราะ Bot รันในโฟลเดอร์ของตัวเองซึ่งไม่มี mflow
 - **automation ของโปรเจกต์** (หน้า Automations ชื่อ `mflow <งาน> <โปรเจกต์> <agent>`) **ปิดไว้เสมอ** Bot เป็นคนสั่งรัน ทำงานใน checkout ของโปรเจกต์ด้วย agent, model, effort ที่ตั้งไว้
 - **ไฟล์ตั้งค่าเดียว** `D:\orca\bots.json` แก้แล้วรัน `apply` Orca จะตรงกับไฟล์
 
-กติกา: ในโปรเจกต์เดียวทำทีละงาน ถ้ามีหลายชนิดพร้อมพร้อมกัน ลำดับคือ **fix → test → review → e2e → sync** (fix ก่อนเพราะเปลี่ยนโค้ดที่ review ถัดไปจะอ่าน; review ก่อน e2e เพราะ fix ที่ review สั่งทำให้ E2E ต้องรันใหม่) และเมื่องานหนึ่งจบ งานถัดไปของโปรเจกต์นั้นเริ่มทันที ไม่ต้องรอรอบของ Bot ข้ามโปรเจกต์ทำพร้อมกันได้ (งานหนัก test/e2e/fix ไม่เกิน `maxHeavy` = 3, งานเบา review/sync ไม่เกิน `maxLight` = 6) agent ที่ใช้โควตาเกิน 85% หยุดรับงาน ถ้าอ่านโควตาไม่ได้ จำกัด 12 งานต่อ 5 ชั่วโมงต่อ agent
+กติกา: ในโปรเจกต์เดียวทำทีละงาน ถ้ามีหลายชนิดพร้อมพร้อมกัน ลำดับคือ **fix → test → review → e2e → sync** (fix ก่อนเพราะเปลี่ยนโค้ดที่ review ถัดไปจะอ่าน; review ก่อน e2e เพราะ fix ที่ review สั่งทำให้ E2E ต้องรันใหม่) และเมื่องานหนึ่งจบ งานถัดไปของโปรเจกต์นั้นเริ่มทันที ไม่ต้องรอรอบของ Bot ข้ามโปรเจกต์ทำพร้อมกันได้ (งานหนัก test/e2e/fix ไม่เกิน `maxHeavy` = 3, งานเบา review/sync ไม่เกิน `maxLight` = 6) agent ที่ใช้โควตาถึง `usage.stopAtPercent` (ตอนนี้ 97%) หยุดรับงาน ถ้าอ่านโควตาไม่ได้ จำกัดตาม `usage.maxJobsPer5h` (claude 12, codex 12, antigravity 30 งานต่อ 5 ชั่วโมง)
 
 ## 2. ตอนนี้ใครทำงานอะไร
 
-### งานในโปรเจกต์ ThawSi
+### งานในโปรเจกต์ (ThawSi และ BanchiDesk ตั้งเหมือนกัน)
 
 | งาน | ทำอะไร | Agent | Model ที่ใช้จริง | Effort |
 |---|---|---|---|---|
 | sync | ใส่ change ที่ merge เข้า main ลง batch, เปิด draft PR, merge PR ที่ผ่านตามกติกา (ข้อ 6) | claude | `opus` (Opus 5.5) | low |
-| test | test ทั้งชุด (T1) และ test since หลัง fix (S) | **codex** | `sol` → `gpt-6.2-sol` | **high** |
-| review | review ทีละ change และงานรวมผล review | claude | `opus` (Opus 5.5) | high |
-| e2e | เขียน E2E test ของจอ (EW) แล้วรัน (E) | claude | `opus` (Opus 5.5) | medium |
-| fix | แก้ตาม review ที่ไม่ผ่าน หรือ test/E2E ที่ล้ม | claude | `opus` (Opus 5.5) | high |
+| test | test ทั้งชุด (T1) และ test since หลัง fix (S) | codex | `sol` → `gpt-6.2-sol` | medium |
+| review | review ทีละ change และงานรวมผล review | codex | `sol` → `gpt-6.2-sol` | high |
+| review หลัง fix | review รอบสั้นหลัง fix (fix เป็น codex จึงให้อีกตัว review) | claude | `opus` (Opus 5.5) | high |
+| e2e | เขียน E2E test ของจอ (EW) แล้วรัน (E) | codex | `sol` → `gpt-6.2-sol` | medium |
+| fix | แก้ตาม review ที่ไม่ผ่าน หรือ test/E2E ที่ล้ม | codex | `sol` → `gpt-6.2-sol` | high |
 
 ช่อง Model: ค่าที่ตั้งใน `bots.json` (ลบ `model` ออก = ใช้ model เริ่มต้นของ agent) และรายงานใน chat ของ Bot บอก model ที่ใช้จริงจาก log ของ agent
 
 ### Bot (ตัวสั่งงาน)
 
-ทั้ง 5 ตัว: **agy (antigravity)** model **`gemini-4-hydrogen-low`** (Gemini 4 Hydrogen, Low) ตั้งที่ส่วน `bots` ของ `bots.json`
+ทั้ง 5 ตัว: **claude** model **`haiku`** effort **low** ตั้งที่ส่วน `bots` ของ `bots.json` (เดิมเป็น antigravity แต่หลัง Orca อัปเดตเป็น 1.4.282 เมื่อ 2026-11-30 รอบที่ใช้ antigravity ขึ้น "Orca can't run this agent in a chat here" จึงย้ายมาเป็น claude)
 
 ### Bot ตำรา
 
@@ -45,7 +49,7 @@ mflow-fix    ตื่น :08 :18 …  ──►  mflow fix    ThawSi claude   �
 
 1. merge feature เข้า main → แถวของ change ขึ้นใน `docs/reviews/pending.md`
 2. **mflow-sync** ตื่น เห็นว่ามี change รอ → สั่ง `mflow sync ThawSi claude` → สร้าง branch `checks/<วันที่>-<n>`, worktree, checklist และ draft PR
-3. **mflow-test** ตื่น เห็นงาน T1 → สั่ง `mflow test ThawSi codex` → Codex (effort high) ใช้ skill `mflow-test-pr`: รัน build, format, lint และ test ทั้งชุดใน worktree ของ batch, เขียน record `docs/reviews/tests/<วันที่>-<commit>.md`, commit และ push
+3. **mflow-test** ตื่น เห็นงาน T1 → สั่ง `mflow test ThawSi codex` → Codex (effort medium) ใช้ skill `mflow-test-pr`: รัน build, format, lint และ test ทั้งชุดใน worktree ของ batch, เขียน record `docs/reviews/tests/<วันที่>-<commit>.md`, commit และ push
 4. ผล:
    - **ผ่าน**: เกิดงาน review (R1…) และ E2E (EW1…) ให้ Bot ตัวอื่นหยิบต่อ
    - **ล้ม**: เกิดงาน fix (F) → fix แล้วเกิด test since (S) ซึ่ง mflow-test หยิบอีกครั้ง วนได้สูงสุด 3 รอบ
@@ -61,8 +65,8 @@ mflow-fix    ตื่น :08 :18 …  ──►  mflow fix    ThawSi claude   �
    "ThawSi": {
      "path": "D:\\GitHub\\ThawSi",
      "kinds": {
-       "test":   { "agent": "codex",  "model": "sol",  "effort": "high" },
-       "review": { "agent": "claude", "model": "opus", "effort": "high" }
+       "test":   { "agent": "codex",  "model": "sol",  "effort": "medium" },
+       "fix":    { "agent": "codex",  "model": "sol",  "effort": "high" }
      }
    }
    ```
@@ -72,7 +76,7 @@ mflow-fix    ตื่น :08 :18 …  ──►  mflow fix    ThawSi claude   �
      - claude: ชื่อย่อ `opus`, `sonnet`, `haiku` หรือชื่อเต็ม เช่น `claude-opus-5-5`
      - codex: ชื่อเต็ม เช่น `gpt-6.2-sol` หรือ**ชื่อย่อ** เช่น `sol`, `astra`, `terra` ซึ่ง `apply` แปลงเป็นรุ่นใหม่สุดในรายการ model ของ Codex บนเครื่อง (`sol` → `gpt-6.2-sol`) ชื่อที่ไม่มีจะขึ้นใน `warnings`
      - antigravity: ชื่อเต็มจาก `agy models` เช่น `gemini-4-hydrogen-medium`
-   - `effort`: `low`, `medium`, `high`, `xhigh` (agy มีระดับอยู่ในชื่อ model แล้ว ไม่ต้องใส่)
+   - `effort`: claude `low`, `medium`, `high`, `xhigh`, `max`; codex เพิ่ม `ultra` ในบางรุ่น (agy มีระดับอยู่ในชื่อ model แล้ว ไม่ต้องใส่) `bots.mjs` ไม่ตรวจ effort และชื่อ model ของ claude/agy พิมพ์ผิดจะไปล้มตอน run
    - review หลายคน: `"review": [{ "agent": "claude" }, { "agent": "codex" }]`
 2. รัน (พิมพ์ใน Claude Code โดยมี `!` นำหน้า หรือใน terminal):
 
@@ -85,18 +89,18 @@ mflow-fix    ตื่น :08 :18 …  ──►  mflow fix    ThawSi claude   �
 
 ### 4.2 agent ต้องตรงกับ route ของโปรเจกต์
 
-แต่ละงานใน batch ระบุว่าเป็นของ agent ไหน ตาม `checks.route` ใน `.mflow/config.json` ของโปรเจกต์ ThawSi ใช้ค่าเริ่มต้น (`"checks": {}`) คือ:
+แต่ละงานใน batch ระบุว่าเป็นของ agent ไหน ตาม `checks.route` ใน `.mflow/config.json` ของโปรเจกต์ ค่าเริ่มต้นคือ test `any` (ใครก็ได้) ส่วน review, review-merge, fix, e2e เป็น `claude` ตอนนี้ ThawSi และ BanchiDesk ตั้งไว้ว่า:
 
-| งาน | route เริ่มต้น |
-|---|---|
-| test | `any` (ใครก็ได้) |
-| review, review-merge, fix, e2e | `claude` |
+```json
+"route": { "test": "any", "review": "codex", "reviewMerge": "codex", "e2e": "codex", "fix": "codex", "reviewAfterFix": "claude" }
+```
 
-เปลี่ยน agent ของ review, fix หรือ e2e ต้องแก้ 2 ที่ให้ตรงกัน เช่น ให้ codex ทำ fix:
+เปลี่ยน agent ของ review, fix หรือ e2e ต้องแก้ 2 ที่ให้ตรงกัน เช่น ให้ claude ทำ fix:
 
-1. `D:\GitHub\ThawSi\.mflow\config.json` → `"checks": { "route": { "fix": "codex" } }`
-2. `D:\orca\bots.json` → `"fix": { "agent": "codex", "effort": "high" }`
-3. รัน `apply`
+1. `D:\GitHub\ThawSi\.mflow\config.json` → `"fix": "claude"` ใน `checks.route` แล้ว commit และ push บน main (ระบบอ่าน config จาก checkout หลักบน main)
+2. `D:\orca\bots.json` → `"fix": { "agent": "claude", "model": "opus", "effort": "high" }`
+3. รัน `apply` (สร้าง automation ของ agent ใหม่ และลบของ agent เดิมที่ปิดอยู่)
+4. งานที่อยู่ใน batch แล้วยังเป็นของ agent เดิม: ดู `bots.mjs status --home D:/orca` ส่วน `noRunner` แล้วย้ายด้วย `checks.mjs assign` (ข้อ 4.3)
 
 ข้อจำกัด: E2E ให้ได้ claude, codex หรือ antigravity (0.63.0) claude กับ codex มี hook กัน browser เกิน ส่วน antigravity ไม่มี hook งานของมันจึงบอกให้ใส่ `--workers` ไม่เกิน `e2eMaxWorkers` เอง ให้ตั้ง `workers: 2` ใน `playwright.config` ของโปรเจกต์ไว้ด้วย; OpenCode รับแค่ review ชื่อ model ของ antigravity ใช้ตามที่ `agy models` แสดง เช่น `gemini-4-neon-medium`
 
@@ -111,8 +115,10 @@ mflow-fix    ตื่น :08 :18 …  ──►  mflow fix    ThawSi claude   �
 ส่วน `bots` ใน `bots.json` แล้ว `apply`:
 
 ```json
-"bots": { "agent": "antigravity", "model": "gemini-4-hydrogen-low" }
+"bots": { "agent": "claude", "model": "haiku", "effort": "low" }
 ```
+
+อย่าตั้งเป็น antigravity: ตั้งแต่ Orca 1.4.282 (2026-11-30) รอบของ Bot ที่ใช้ antigravity รันไม่ได้
 
 ลบส่วนนี้แล้ว `apply` = กลับไปใช้ agent ของ Bot เอง ค่านี้ใช้กับรอบที่ Bot ตื่นตามเวลา ส่วนการคุยกับ Bot ใน chat ใช้ agent ที่ตั้งใน Orca: กดเฟือง ⚙ ของ Bot → **Change**
 
@@ -169,6 +175,6 @@ sync bot merge เองเมื่อ**ทุกงานผ่าน** (recor
 | Bot ไม่มีข้อความใน chat | ยังไม่ถึงรอบ หรือทุกรอบ `skipped_precheck` (ไม่มีงาน / โปรเจกต์ไม่ว่าง) |
 | งานค้างไม่มีใครหยิบ | agent ใน `bots.json` ไม่ตรงกับ `checks.route` ดู `warnings` ของ `apply` |
 | แก้ `bots.json` แล้วไม่มีผล | ยังไม่ได้รัน `apply` |
-| Claude หยุดรับงาน / Bot ไม่ทำงานทั้งที่มีงาน | ครบ 12 งานใน 5 ชั่วโมง (เมื่ออ่านโควตาจริงไม่ได้) หรือโควตาเกิน 85% ดูเหตุผลด้วย `bots.mjs due --home D:/orca --kind fix` และ `bots.mjs usage --home D:/orca`; แก้: เพิ่ม `usage.maxJobsPer5h.claude` ใน `bots.json` หรือเติม `claude-snapshot` ใน statusline ให้คุมด้วยโควตาจริง |
+| Claude หยุดรับงาน / Bot ไม่ทำงานทั้งที่มีงาน | ครบ `usage.maxJobsPer5h` ใน 5 ชั่วโมง (เมื่ออ่านโควตาจริงไม่ได้) หรือโควตาถึง `usage.stopAtPercent` (ตอนนี้ 97%) ดูเหตุผลด้วย `bots.mjs due --home D:/orca --kind fix` และ `bots.mjs usage --home D:/orca`; แก้: เพิ่ม `usage.maxJobsPer5h.claude` ใน `bots.json` หรือเติม `claude-snapshot` ใน statusline ให้คุมด้วยโควตาจริง |
 | Codex ค้างที่ "Hooks need review: N hooks are new or changed" (run ขึ้น `dispatch_failed`) | Codex ถือว่า hook ของปลั๊กอินเปลี่ยนเมื่อไฟล์ใดในปลั๊กอินเปลี่ยน (hash ของทั้งปลั๊กอิน) บนเครื่องนี้ Codex จึงอ่าน mflow จาก branch `codex-stable` (`codex plugin marketplace add https://github.com/mounchons/mflow-marketplace.git --ref codex-stable`) การ push ขึ้น main ไม่ทำให้ถามอีก เลื่อน `codex-stable` (`git push origin <commit>:codex-stable`) เฉพาะเมื่อ hook หรือสคริปต์ของ hook เปลี่ยน แล้วกด 2 (Trust all) ครั้งเดียว |
 | review ของโปรเจกต์ยังใช้ช่วงของ change ผิด | ปลั๊กอิน mflow ในโปรเจกต์ยังเก่า อัปเดตด้วย `/plugin` |

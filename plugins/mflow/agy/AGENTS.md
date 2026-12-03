@@ -26,7 +26,7 @@ This folder is mflow, a workflow plugin written for Claude Code, copied into the
 
 ## Switching between Claude Code and agy
 
-STATUS.md is the handoff. Before you end a piece of work, write it as AGENTS.md "Session ritual" says (in a linked worktree leave it to the main checkout), and commit your work, so the next session in either tool starts from the same state. Commit and push the way AGENTS.md says for every commit.
+STATUS.md is the handoff. Before you end a piece of work, write it as AGENTS.md "Session ritual" says (in a linked worktree leave it to the main checkout), and commit your work, so the next session in either tool starts from the same state. Commit and push the way AGENTS.md says for every commit, except while you follow one of the `.agents/skills/mflow-*` skills (`/mflow:test`, `/mflow:review`, `/mflow:e2e`, `/mflow:test-pr`): what it says about committing and pushing wins for that command.
 
 ## Upgrading
 

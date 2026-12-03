@@ -5,10 +5,11 @@
 // decision, `{}` included).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, test } from "node:test";
-import { project, run } from "./helpers.mjs";
+import { git, hasGit, project, run } from "./helpers.mjs";
 
 let p;
 afterEach(() => p?.cleanup());
@@ -46,6 +47,8 @@ function hook(mode, payload) {
   assert.equal(r.status, 0, r.stderr);
   return r.stdout;
 }
+/** The hash the marker keeps for a file: sha256 of its LF text, 16 hex digits. */
+const sum = (text) => crypto.createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 16);
 const command = (CommandLine) => ({ hookEventName: "PreToolUse", toolCall: { id: "t1", name: "run_command", args: { CommandLine } } });
 
 test("write makes one skill per mflow command, named as in Claude Code, plus /opsx:*, rules and hooks", () => {
@@ -105,7 +108,7 @@ test("a second write changes nothing; a file mflow no longer ships is removed; s
   const markFile = p.file(`${DEST}/.mflow-agy.json`);
   const mark = JSON.parse(fs.readFileSync(markFile, "utf8"));
   mark.version = "0.0.1";
-  mark.files["skills/gone/SKILL.md"] = "0";
+  mark.files["skills/gone/SKILL.md"] = sum("old");
   fs.writeFileSync(markFile, JSON.stringify(mark));
   p.write(`${DEST}/skills/gone/SKILL.md`, "old");
   assert.equal(agy("status").state, "outdated");
@@ -114,6 +117,23 @@ test("a second write changes nothing; a file mflow no longer ships is removed; s
   assert.deepEqual(w.remove, ["skills/gone/SKILL.md"]);
   assert.ok(!p.exists(`${DEST}/skills/gone/SKILL.md`));
   assert.equal(agy("status").state, "current");
+});
+
+test("a marker that names files outside the copy, or files changed since, removes none of them", () => {
+  p = project();
+  agy("write");
+  const keep = "do not delete\n";
+  p.write("victim.txt", keep);
+  p.write(`${DEST}/skills/edited/SKILL.md`, "someone changed this");
+  const markFile = p.file(`${DEST}/.mflow-agy.json`);
+  const mark = JSON.parse(fs.readFileSync(markFile, "utf8"));
+  for (const rel of ["../../../victim.txt", "..\\..\\..\\victim.txt", "skills\\..\\..\\..\\..\\victim.txt", p.file("victim.txt"), "/victim.txt", "C:victim.txt"]) mark.files[rel] = sum(keep);
+  mark.files["skills/edited/SKILL.md"] = sum("what mflow wrote");
+  fs.writeFileSync(markFile, JSON.stringify(mark));
+  const w = agy("write");
+  assert.deepEqual(w.remove, []);
+  assert.equal(p.read("victim.txt"), keep);
+  assert.equal(p.read(`${DEST}/skills/edited/SKILL.md`), "someone changed this");
 });
 
 test("a folder of that name without mflow's marker is the project's own and is not touched", () => {
@@ -158,6 +178,49 @@ test("the copy refuses to write copies of itself (its skills are generated alrea
   assert.equal(p.read(`${DEST}/skills/discuss/SKILL.md`), before);
   assert.ok(!p.exists(".agents/skills/mflow-test"), "no agent skill built from the copy");
   assert.ok(!p.exists(".claude/skills/mflow"), "no web copy made from the copy");
+});
+
+test("a run mflow started from a brief gets no briefing, and its guards still hold", () => {
+  p = project();
+  agy("write");
+  const lastUserInput = "Read the mflow brief at C:/p/.mflow/briefs/review-1.md and follow it. Your final message is the report in the format of its Output section.";
+  assert.equal(hook("session-start", { hookEventName: "SessionStart", lastUserInput }), "");
+  // A read-only run (`--mode plan`): agy hands the hooks the prompt behind its mode, "/plan Read the mflow brief at …".
+  assert.equal(hook("session-start", { hookEventName: "SessionStart", lastUserInput: `/plan ${lastUserInput}` }), "");
+  assert.equal(JSON.parse(hook("pre-tool", { ...command("npx playwright test"), lastUserInput })).decision, "deny");
+  // Any other first prompt gets it.
+  assert.match(hook("session-start", { hookEventName: "SessionStart", lastUserInput: "/mflow:discuss 05" }), /mflow briefing/);
+});
+
+test("the STATUS guard asks for the entry before a commit in agy, once", { skip: !hasGit }, () => {
+  p = project({ statusGuard: { enabled: true, repeatMinutes: 0 } });
+  p.write("STATUS.md", "# Status\n\n## Now\n- start\n");
+  p.write("src/a.txt", "a\n");
+  git(p, "init", "-q");
+  git(p, "add", ".");
+  git(p, "commit", "-q", "-m", "baseline");
+  const hourAgo = new Date(Date.now() - 3_600_000);
+  fs.utimesSync(p.file("STATUS.md"), hourAgo, hourAgo);
+  agy("write");
+  git(p, "add", ".");
+  git(p, "commit", "-q", "-m", "plugin");
+  hook("session-start", { hookEventName: "SessionStart" });
+  p.write("src/a.txt", "changed\n");
+  const first = JSON.parse(hook("pre-tool", command('git commit -am "work"')));
+  assert.equal(first.decision, "deny");
+  assert.match(first.reason, /STATUS\.md/);
+  assert.equal(hook("pre-tool", command('git commit -am "work"')), "", "asked once for this commit");
+});
+
+test("the copy for Claude Code on the web can plan the Antigravity plugin too", () => {
+  p = project();
+  assert.equal(run(p, "vendor.mjs", ["write"]).status, 0);
+  assert.ok(p.exists(".claude/skills/mflow/agy/AGENTS.md"));
+  const r = spawnSync(process.execPath, [p.file(".claude/skills/mflow/scripts/setup.mjs"), "plan", "--root", p.root], {
+    cwd: p.root, encoding: "utf8", env: { ...process.env, TEMP: p.temp, TMP: p.temp, GIT_CEILING_DIRECTORIES: p.base }, timeout: 60_000,
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(JSON.parse(r.stdout).parts.find((x) => x.part === "agentSkills").agy, "create");
 });
 
 test("outside an mflow project the hooks say nothing", () => {

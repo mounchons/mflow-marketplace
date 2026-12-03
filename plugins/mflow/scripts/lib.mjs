@@ -49,6 +49,8 @@ const PWSH_UTF8 = "$OutputEncoding = [Console]::OutputEncoding = [System.Text.UT
 // PS 5.1 strips embedded quotes from arguments, and npm .cmd shims cut them at the first newline.
 // Plain ASCII without quotes or $ so the same text is safe in bash and PowerShell.
 const ASK = "\"Follow the mflow brief provided with this message. Your final message is the report in the format of its Output section.\"";
+// agy-hook.mjs knows a run started from a brief by these opening words (BRIEF_RUN) and gives it no session
+// briefing: keep them when rewording.
 // agy reads no stdin, so its prompt names the brief's path: the quoted path joins the text around it,
 // by adjacent words in Bash and by + in PowerShell. The text has no quotes or $ of its own.
 const AGY_ASK_BASH = "\"Read the mflow brief at \"{brief}\" and follow it. Your final message is the report in the format of its Output section.\"";

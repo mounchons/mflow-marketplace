@@ -48,8 +48,18 @@ export function runHook(script, payload, cwd) {
 /** The folder agy works in: its cwd, else its first workspace. */
 const workDir = (input) => input?.cwd || input?.workspacePaths?.[0] || "";
 
-/** agy's SessionStart answer, or null when mflow has nothing to say (not an mflow project). */
+/**
+ * A run mflow started itself from a brief (delegate, consult, the checks runner and the bots, through the tool
+ * registry's agy lines in lib.mjs): the brief is all it should see, and many briefs forbid opening STATUS.md,
+ * which the briefing quotes. Its guards still run.
+ */
+// agy puts its mode before the prompt it hands the hooks: `--mode plan` makes it "/plan Read the mflow brief at …"
+// (agy 1.5.23), so a leading slash command is skipped.
+export const BRIEF_RUN = /^\s*(?:\/[\w-]+\s+)?"?Read the mflow brief at /;
+
+/** agy's SessionStart answer, or null when mflow has nothing to say (not an mflow project, or a brief's run). */
 export function sessionStart(input) {
+  if (BRIEF_RUN.test(String(input?.lastUserInput || ""))) return null;
   const cwd = workDir(input);
   const out = runHook("session-start.mjs", {
     session_id: input?.conversationId || input?.rootConversationId || "agy",

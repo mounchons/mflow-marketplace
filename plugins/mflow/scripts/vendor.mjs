@@ -22,7 +22,8 @@ export const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.u
 export const DEST = ".claude/skills/mflow";
 const MARK = ".mflow-vendor.json";
 // Folders copied whole, and files at the plugin's top. The README stays out: the copy is for loading, not reading.
-const DIRS = [".claude-plugin", "agents", "hooks", "packs", "scripts", "skills", "templates"];
+// agy: the rules agy-plugin.mjs puts in the Antigravity plugin, which /mflow:init on the web writes too.
+const DIRS = [".claude-plugin", "agents", "agy", "hooks", "packs", "scripts", "skills", "templates"];
 const FILES = ["compat.json"];
 
 const toPosix = (p) => String(p).split(path.sep).join("/");

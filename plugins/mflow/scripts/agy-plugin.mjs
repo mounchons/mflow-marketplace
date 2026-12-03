@@ -179,6 +179,25 @@ function installed(root) {
   return mark && mark.plugin === "mflow" && mark.files && typeof mark.files === "object" ? mark : null;
 }
 
+/**
+ * Whether a file the marker lists may be removed. The marker is a committed file anyone can edit, so a name is
+ * removed only when it is a plain relative path inside the copy (no drive, no root, no `..` by either slash), no
+ * link leads out of the copy on the way, and the file there still holds what mflow wrote (its hash in the marker):
+ * a file someone put or changed there stays.
+ */
+export function removable(root, rel, sum) {
+  if (typeof rel !== "string" || !rel || typeof sum !== "string") return false;
+  if (path.isAbsolute(rel) || /^[A-Za-z]:/.test(rel) || /^[\\/]/.test(rel)) return false;
+  if (rel.split(/[\\/]/).some((s) => s === ".." || s === "." || s === "")) return false;
+  const dest = path.resolve(root, DEST);
+  const target = path.resolve(dest, rel);
+  const inside = path.relative(dest, target);
+  if (!inside || inside.startsWith("..") || path.isAbsolute(inside) || !realInside(dest, target)) return false;
+  let now;
+  try { now = fs.readFileSync(target, "utf8"); } catch { return false; }
+  return hash(now) === sum;
+}
+
 export function plan(root) {
   const was = installed(root);
   if (was === null) return { version: VERSION, path: DEST, state: "foreign", note: `${DEST} has no ${MARK}: it is the project's own and stays as it is; rename it to let mflow write the Antigravity plugin` };
@@ -192,7 +211,7 @@ export function plan(root) {
     if (now !== null && hash(now) === hash(text)) unchanged++;
     else write.push(rel);
   }
-  const remove = was ? Object.keys(was.files).filter((rel) => !(rel in files) && !rel.split("/").includes("..")) : [];
+  const remove = was ? Object.entries(was.files).filter(([rel, sum]) => !(rel in files) && removable(root, rel, sum)).map(([rel]) => rel) : [];
   const state = was === undefined ? "create" : write.length || remove.length ? "update" : "unchanged";
   return { version: VERSION, path: DEST, state, from: was?.version ?? null, to: VERSION, write, unchanged, remove, files };
 }
@@ -205,10 +224,7 @@ export function write(root) {
     if (!realInside(root, target)) throw new Error(`${toPosix(target)} leads outside the project through a link; nothing more written`);
     writeFileAtomic(path.join(root, target), p.files[rel]);
   }
-  for (const rel of p.remove) {
-    const target = path.join(DEST, rel);
-    if (realInside(root, target)) fs.rmSync(path.join(root, target), { force: true });
-  }
+  for (const rel of p.remove) fs.rmSync(path.resolve(root, DEST, rel), { force: true }); // each one checked by removable()
   const mark = { plugin: "mflow", version: VERSION, files: Object.fromEntries(Object.entries(p.files).map(([rel, text]) => [rel, hash(text)])) };
   writeFileAtomic(path.join(root, DEST, MARK), JSON.stringify(mark, null, 2) + "\n");
   return p;

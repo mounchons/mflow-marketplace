@@ -3,7 +3,7 @@
 | รายการ | ค่า |
 |---|---|
 | เอกสาร | คู่มือการใช้งานและลำดับการใช้คำสั่ง |
-| เวอร์ชัน plugin | 0.73.0 |
+| เวอร์ชัน plugin | 0.74.0 |
 | วันที่ | 2026-10-19 |
 | อ่านคู่กับ | `docs/requirement.md` (ทำไมถึงออกแบบแบบนี้), `plugins/mflow/README.md` (ติดตั้งและโครงสร้าง) |
 
@@ -1025,10 +1025,11 @@ briefing ของ session ถัดไป (เป็นส่วนแยก �
 
 > **stack ตรงกับ template:** ถ้าเลือก profile `mvc-htmx` หรือ `react-vite` `/mflow:discuss tech-stack` จะแสดงทุกข้อของแพ็ก `foundation` เป็นตารางแยกตามหมวดในแชตก่อนเขียนไฟล์ แล้วถาม a) ใช้ทั้งหมด b) ใช้ยกเว้นข้อที่บอก c) ไม่ใช้ template
 
-## 8. ข้อควรระวังที่ทราบแล้ว (0.73.0)
+## 8. ข้อควรระวังที่ทราบแล้ว (0.74.0)
 
 | เรื่อง | ทำอย่างไรตอนนี้ |
 |---|---|
+| หน้าจัดการเมนูในแพ็ก shell (0.74) | โปรเจกต์ที่อนุมัติ `web-shell` ไปแล้วคงแพ็กรุ่น 1 ถ้าต้องการหน้าจัดการเมนูให้ขอเป็น OpenSpec change ("เพิ่มหน้าจัดการเมนูตามแพ็ก shell รุ่น 2") โปรเจกต์ใหม่ได้ตอน `/mflow:discuss web-shell`; รายการและกลุ่มใน `MenuDefinition` ต้องมี key ที่ไม่เปลี่ยน เพราะค่าที่เก็บอ้างด้วย key |
 | Bot ของ Orca (0.62) | Bot ใน Orca สร้างจาก CLI ไม่ได้ ต้องกด + New bot เอง; automation ของ Bot รันในโฟลเดอร์ของ Bot ซึ่งไม่มี mflow จึงแค่สั่ง automation ของโปรเจกต์ (`dispatch`); fix และ E2E ผ่าน bot ยังไม่ได้ลองจริง; usage ของ Claude อ่านได้เมื่อเติม `claude-snapshot` ใน statusline ส่วน antigravity นับจำนวนงานแทน; ถ้าเปลี่ยนชื่อคำสั่งใน `bots.mjs` ต้องรัน `plan`/`apply` ใหม่ ไม่อย่างนั้น automation ที่มีอยู่พังเงียบ; process ที่ job ทิ้งไว้ใน worktree ของ batch `cleanup` ปิดให้เมื่อ project ไม่มี job รัน (0.67.7) ถ้าเปิด server เองใน worktree ของ batch ระหว่างไม่มี job มันจะถูกปิดในรอบถัดไป; งานที่ล้มไม่เริ่มงานชนิดเดิมซ้ำทันที รอรอบถัดไป (0.67.8); บน Windows mflow ตั้ง `core.longpaths true` ใน repo ก่อนสร้าง worktree ของ batch (0.67.8) |
 | Batch ที่ fix แก้โค้ด (0.67.5) | sync bot merge ให้เฉพาะ batch ที่ทุก job ผ่านและแก้แค่ `docs/reviews/**`; batch ที่มี job failed (แม้รอบหลังจะผ่านแล้ว) หรือมี fix แก้โค้ด ผู้ใช้ต้อง merge PR เอง; `bots.mjs status` (และบอท `mflow-status`) บอกเรื่องนี้ใน `needsYou` เมื่อทุก job จบ และนับ failed ที่รอบหลังผ่านแล้วเป็น `failedThenPassed`; หลังผู้ใช้ merge เอง precheck ของ sync จะ fast-forward `main` ในเครื่องให้ภายในรอบถัดไป (0.67.6) แต่ถ้า checkout ไม่อยู่บน `main` หรือมีไฟล์ค้าง ต้อง pull เอง |
 | แนะนำ feature ถัดไปหลัง merge | (0.61) หลังทุก merge เข้า main Claude รัน `next.mjs` แล้วเสนอ 3 ตัวเลือกจาก change ที่เปิดอยู่, branch `feat/*` ที่ยังไม่ merge และ `## Later changes` ของ proposal ที่ยังไม่ได้สร้าง ถามเองได้ทุกเมื่อด้วย "ทำอะไรต่อดี" Later ที่สร้างไปแล้วแต่ไม่ได้ขึ้นต้นด้วยชื่อ change Claude ต้องดูเอง จึงอาจหลุดมาเป็นตัวเลือกได้ |

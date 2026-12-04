@@ -15,5 +15,7 @@
 | แถวต่อหน้าใน dialog ของช่องเลือก | `shell.picker_page_size` | 10 | 10–50 | |
 | เวลาที่ toast สำเร็จแสดง (วินาที) | `shell.toast_seconds` | 5 | 3–10 | toast ของข้อผิดพลาดค้างจนผู้ใช้ปิด |
 | คอนทราสต์ตัวอักษรต่ำสุด | `shell.text_contrast_min` | 4.5:1 | 4.5:1–7:1 | ตัวอักษรใหญ่และไอคอนอย่างน้อย 3:1 |
+| ความยาวชื่อกลุ่มและรายการเมนูสูงสุด | `shell.menu_name_max` | 40 | 10–80 | ตัวอักษร ชื่อว่างไม่ได้ (SHELL-D26) |
+| กลุ่มเมนูที่ผู้ดูแลสร้างได้สูงสุด | `shell.menu_own_groups_max` | 20 | 1–50 | ต่อชุดของเมนู (SHELL-D26, SHELL-D28) |
 | browser ที่รองรับ | `shell.browsers` | Chrome, Edge, Firefox, Safari | | desktop; มือถือเมื่อเครื่องที่ kit รองรับรวมมือถือ |
 | จำนวนรุ่นล่าสุดที่รองรับ | `shell.browser_versions` | 2 | 1–3 | นับรุ่นหลักล่าสุดของแต่ละ browser |

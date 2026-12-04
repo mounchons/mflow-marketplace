@@ -274,3 +274,26 @@ test("config.json packs must be a list of kebab-case names", () => {
 test("OpenSpec proposals start from a filled pack", () => {
   assert.ok(LINES["rules.proposal"].some((l) => l.includes("filled pack") && l.includes("{discuss}/")));
 });
+
+// 0.74.0, the user's word 2026-12-04: the Menu settings page as BanchiDesk built it (open and close, order, move an
+// item to another group, groups made, names, lines, defaults) becomes the shell pack's standard.
+test("the shell pack holds the Menu settings page: decisions, values, requirements, table, screen and the kit's lines", () => {
+  const packs = path.join(SCRIPTS, "..", "packs", "shell");
+  const read = (f) => fs.readFileSync(path.join(packs, f), "utf8").replace(/\r\n/g, "\n");
+  assert.match(read("pack.md"), /^version: 2$/m);
+  const decisions = read("decisions.md");
+  for (const id of ["SHELL-D26", "SHELL-D27", "SHELL-D28"]) assert.match(decisions, new RegExp(`^### ${id}: `, "m"), id);
+  assert.match(decisions, /ย้ายรายการไปกลุ่มอื่น/);
+  const req = read("requirements.md");
+  for (const name of ["Menu settings page", "The menu's defaults", "Entries that stay open", "A closed menu's pages", "Moving an item to another group", "Groups the administrator makes", "Names given to the menu", "Lines between menu items"])
+    assert.match(req, new RegExp(`^### Requirement: ${name.replace(/'/g, "'")}$`, "m"), name);
+  assert.match(read("params.md"), /`shell\.menu_name_max` \| 40 \|/);
+  assert.match(read("params.md"), /`shell\.menu_own_groups_max` \| 20 \|/);
+  assert.match(read("data.md"), /^## menu_setting$/m);
+  assert.match(read("screens.md"), /^\| จัดการเมนู \|/m);
+  assert.match(read("stack/dotnet.md"), /^\| SHELL-D26 \|.*arrangeMenu/m);
+  const kit = fs.readFileSync(path.join(SCRIPTS, "..", "skills", "theme", "references", "component-contracts.md"), "utf8");
+  assert.match(kit, /\*\*Menu settings:\*\* when the project has the shell pack's Menu settings \(SHELL-D26\)/);
+  const check = run(project(), "packs.mjs", ["check", "shell"]);
+  assert.equal(check.status, 0, check.stdout + check.stderr);
+});

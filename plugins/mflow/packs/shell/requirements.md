@@ -50,6 +50,142 @@ The menu SHALL show an item only when the user holds the View key of its screen,
 - **WHEN** `clerk01` types the address of a screen whose item is hidden
 - **THEN** the server refuses the data, and the page shows no data of that screen
 
+### Requirement: Menu settings page
+The {portal} SHALL have a Menu settings page in its settings group. A holder of `MENU.Manage` SHALL turn each menu item and each group on or off and put the groups, and the items within each group, in order for every user of the {portal}; a holder of `MENU.View` alone SHALL see the page read-only, with no save, and a save through the API without `MENU.Manage` SHALL be refused with 403. Moves SHALL use buttons on each row (up, down, move to group), never dragging. The page SHALL save everything at once; the saver SHALL see the result at once and every other user from their next load of the app. An item SHALL show only when it is open, its group is open and the user holds its View key; settings SHALL give or take no permission. (SHELL-D04, SHELL-D26, SHELL-D27, SHELL-D28)
+
+#### Scenario: Closing a group
+- **WHEN** `admin01` closes the group Purchasing and saves
+- **THEN** no user's menu shows an item of Purchasing, `admin01`'s included
+
+#### Scenario: Reopening a group keeps its items
+- **WHEN** `admin01` closed the item Bills, then closed and reopened the group Purchasing
+- **THEN** the group shows its other items and Bills stays closed
+
+#### Scenario: Putting the menu in order
+- **WHEN** `admin01` moves Purchasing above Sales, moves Invoices to the top of Sales, and saves
+- **THEN** every user's menu shows Purchasing before Sales and Invoices first in Sales
+
+#### Scenario: Keys still decide
+- **WHEN** the group Sales is open and `clerk01` holds the View key of Orders only
+- **THEN** `clerk01`'s menu shows Orders and no other item of Sales
+
+#### Scenario: View without manage
+- **WHEN** a user who holds `MENU.View` and not `MENU.Manage` opens Menu settings and saves through the API
+- **THEN** the page shows the settings with no save, rename, create or delete, and the save is refused with 403 and the settings stay as they were
+
+### Requirement: The menu's defaults
+The menu definition in code SHALL hold every group and item with its default order, open or closed state and line. The stored settings SHALL hold only what differs from it, so an item added later SHALL follow its group's default. Until the first save, and after Put back the defaults, the menu SHALL show the definition as it is: every name, line, group and order of the system, with every group the administrator made deleted. (SHELL-D27)
+
+#### Scenario: A portal that never saved
+- **WHEN** `admin01` opens the app on a {portal} whose menu settings were never saved
+- **THEN** the menu shows the groups, items, names and lines of the menu definition
+
+#### Scenario: Back to the defaults
+- **WHEN** `admin01`, who closed Sales, renamed Orders, made the group Reports and moved Invoices into it, presses Put back the defaults and saves
+- **THEN** Sales is open, Orders has its system name, Reports is gone and Invoices is back in Sales
+
+#### Scenario: An item added later
+- **WHEN** a new version adds the item Quotes to Sales on a {portal} that saved its settings before
+- **THEN** Quotes shows in Sales with the state, place and line the menu definition gives it
+
+### Requirement: Entries that stay open
+{start_page} and Menu settings, and the groups that hold them, SHALL NOT be closed or moved: the page SHALL offer no switch and no Move to group for them, and the API SHALL refuse settings that close one, with the reason. They MAY still be renamed and given lines. (SHELL-D27)
+
+#### Scenario: Closing the menu page through the API
+- **WHEN** `admin01` saves settings that close Menu settings or its group
+- **THEN** the request is refused with the reason that the start page, Menu settings and their groups stay open, and the settings stay as they were
+
+### Requirement: A closed menu's pages
+A closed item SHALL NOT be linked from {start_page}. Its pages, opened by their address, SHALL show inside the layout, in place of the page, that the menu is closed, under the name the menu shows, and that a holder of `MENU.Manage` opens it on Menu settings. Reopening it SHALL show the page as before. (SHELL-D27)
+
+#### Scenario: Opening a closed page by its address
+- **WHEN** Bills is closed and `admin01` opens the address of the Bills list
+- **THEN** the page says that Bills is closed and is opened on Menu settings, with the menu beside it
+
+#### Scenario: A page below a closed item
+- **WHEN** Orders is closed and a user opens the address of one order
+- **THEN** the closed notice is shown in place of the order's page
+
+### Requirement: Moving an item to another group
+A holder of `MENU.Manage` SHALL move a menu item to another group, the menu's own or one the administrator made, where it goes to the end with its open or closed state, can be put in order and can be moved back. Menu settings SHALL name the item's own group beside a moved item. A moved item SHALL show in every user's menu under its new group when it and that group are open, whatever the state of its own group, and the breadcrumb and the closed notice SHALL follow the new group. A group left with no item SHALL stay on Menu settings, saying it holds no item, and leave the menu. The settings SHALL hold an item in one group only. (SHELL-D26, SHELL-D27)
+
+#### Scenario: Invoices into Overview
+- **WHEN** `admin01` moves Invoices from Sales to Overview and saves
+- **THEN** every user who sees Invoices finds it at the end of Overview and not in Sales, its breadcrumb reads Overview / Invoices, and Menu settings shows it under Overview naming Sales as its own group
+
+#### Scenario: The new group decides
+- **WHEN** Invoices was moved to Overview and the group Sales is closed
+- **THEN** Invoices still shows under Overview and its page opens
+
+#### Scenario: Into a closed group
+- **WHEN** `admin01` moves Orders into the closed group Purchasing and saves
+- **THEN** Orders leaves the menu until Purchasing is opened, and its page shows the closed notice
+
+#### Scenario: Back to its own group
+- **WHEN** `admin01` moves Invoices back to Sales and saves
+- **THEN** Invoices shows in Sales again
+
+#### Scenario: One group only
+- **WHEN** settings saved through the API list Invoices under both Overview and Sales
+- **THEN** they are refused and the settings stay as they were
+
+### Requirement: Groups the administrator makes
+A holder of `MENU.Manage` SHALL make a menu group with a name, rename it and delete it, at most {shell.menu_own_groups_max} groups. A group made this way SHALL be open by default, closed, ordered and filled like the menu's own groups. Deleting it SHALL put its items back in their own groups. The API SHALL refuse a group with no name, a name over {shell.menu_name_max} characters, a name another group shows, more groups than allowed, and a key in the order that is neither the menu's nor one of the groups made. (SHELL-D26)
+
+#### Scenario: Making a group Reports
+- **WHEN** `admin01` makes the group Reports, moves Sales report and Stock report into it, and saves
+- **THEN** every user who sees those pages finds them under Reports and not in their own groups
+
+#### Scenario: Deleting a group
+- **WHEN** `admin01` deletes Reports, which holds Sales report, and saves
+- **THEN** Sales report shows in its own group again and the menu has no group Reports
+
+#### Scenario: A name refused
+- **WHEN** settings saved through the API hold a group with no name, or two groups named Reports
+- **THEN** they are refused with the reason and the settings stay as they were
+
+### Requirement: Names given to the menu
+A holder of `MENU.Manage` SHALL rename any menu group or item, the system's as well as the groups made, with a name of 1 to {shell.menu_name_max} characters, and put it back to the system's name. The name given SHALL show in every user's menu, breadcrumb and closed notice and on Menu settings, beside the system's name; each page's own heading SHALL keep its name. Two groups SHALL NOT show one name; two items may. A name SHALL give or take no permission. (SHELL-D26)
+
+#### Scenario: Renaming a group
+- **WHEN** `admin01` renames the group Sales to Selling and saves
+- **THEN** every user whose menu shows the group sees Selling with the same items, and the breadcrumb of Orders reads Selling / Orders
+
+#### Scenario: Renaming an item
+- **WHEN** `admin01` renames Orders to Sales orders and saves
+- **THEN** the menu shows Sales orders in the same place, and Menu settings shows Orders as its system name
+
+#### Scenario: Back to the system's name
+- **WHEN** `admin01` puts Sales orders back to its system name and saves
+- **THEN** the menu shows Orders again
+
+#### Scenario: Two groups of one name
+- **WHEN** `admin01` renames Purchasing to Sales on Menu settings
+- **THEN** the page refuses the name, saying a group already shows it
+
+### Requirement: Lines between menu items
+A holder of `MENU.Manage` SHALL set on each menu item a line above, below, both or none, starting from the line the menu definition gives it. A user's menu SHALL draw one line between two items it shows in one group when the lower has a line above or the upper a line below, and none above the first or below the last item it shows, so a line follows the items each user sees. (SHELL-D26, SHELL-D27)
+
+#### Scenario: A line below
+- **WHEN** `admin01` sets a line below Orders and saves
+- **THEN** the menu draws a line between Orders and the next item of Sales
+
+#### Scenario: Taking a default line away
+- **WHEN** the menu definition gives Customers a line above and `admin01` sets no line on it and saves
+- **THEN** the menu draws no line above Customers
+
+#### Scenario: The edge of what a user sees
+- **WHEN** Customers has a line above and a user sees Customers as the first item of Sales
+- **THEN** no line is drawn above it
+
+#### Scenario: Two lines in one place
+- **WHEN** Orders has a line below and Invoices, the next item, a line above
+- **THEN** the menu draws one line between them
+
+#### Scenario: A line refused
+- **WHEN** settings saved through the API give an item the line `middle`
+- **THEN** they are refused and the settings stay as they were
+
 ### Requirement: Screens built only from the kit
 Every screen SHALL be assembled from the components of the project's UI kit. A need the kit does not meet SHALL be added to the kit first and shown in every state on the style guide before a screen uses it. Every colour, size, radius and space SHALL come from the kit's tokens; a colour literal, an inline style or page-level CSS in a screen SHALL fail the project's check, which names the file. (SHELL-D05)
 

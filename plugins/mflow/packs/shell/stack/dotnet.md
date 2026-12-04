@@ -13,6 +13,7 @@ Applies when the back end is ASP.NET Core: profiles `mvc-htmx` (MVC + Razor + HT
 |---|---|---|
 | Layout per portal | `mvc-htmx`: one `_Layout` per portal under `Views/Shared/`, picked by `_ViewStart.cshtml` per folder or area. `react-vite`: one layout route per portal | The sign-in layout and the public layout are layouts too |
 | Menu | a `MenuDefinition` in code, filtered by the current user's keys | Write yourself; the keys come from the permission pack's current-user service |
+| Menu settings | a domain type `MenuSettings` (closed, order, groups, labels, lines) with its rules in one validator; a `jsonb` column through EF Core (`OwnsOne(...).ToJson()` or a value converter); one service with `Get` and `Save(version)` | The definition's defaults stay in code; the row holds only differences (SHELL-D27). The validator takes the definition's keys, so the API refuses a key the menu does not have |
 | System time zone | `TimeZoneInfo.FindSystemTimeZoneById(shell.time_zone)`, read once from configuration | IANA ids work on Windows from .NET 6 only with ICU (not NLS, not invariant mode) |
 | Now and today | inject `TimeProvider`; `FakeTimeProvider` (`Microsoft.Extensions.TimeProvider.Testing`) in tests | "Today" = `TimeZoneInfo.ConvertTime(provider.GetUtcNow(), zone)` |
 | Instants and dates | `DateTimeOffset` in UTC for instants, `DateOnly` for calendar dates | Never `DateTime.Now` |
@@ -51,10 +52,13 @@ Applies when the back end is ASP.NET Core: profiles `mvc-htmx` (MVC + Razor + HT
 | SHELL-D22 | 401 from the session check (auth pack) | Client redirect to sign-in with `next` = path + query |
 | SHELL-D23 | Route registered only when `!app.Environment.IsProduction()` (`mvc-htmx`); a build flag (`react-vite`) | A test against the production build or environment |
 | SHELL-D24 | `<label asp-for>`, `asp-validation-for` | `aria-invalid` and `aria-describedby` on invalid fields; the docs list only `data-val-*` attributes for the tag helpers (unverified that none are added) |
+| SHELL-D26 | `GET`/`PUT` of the menu settings behind `MENU.View` / `MENU.Manage` (`[Authorize]` with the permission pack's policy); the settings travel with the current user (`/me` in `react-vite`, the sidebar view component in `mvc-htmx`) | One pure function `arrangeMenu(definition, settings, can)` → groups, items, names and lines as the user sees them, used by the sidebar, the breadcrumb, the closed notice and Menu settings; its unit tests cover close, order, move, groups made, names and lines at the edge of what a user sees |
+| SHELL-D27 | The validator refuses closing or moving `{start_page}`, Menu settings and their groups; the layout, not each page, shows the closed notice for a route whose item is closed | A unit test per refusal, and one for settings saved by an older version (no `labels`, no `lines`) reading as the defaults |
+| SHELL-D28 | One row per portal; under option b) the tenant key joins the primary key and the service reads the current tenant | Nothing more under the pack's answer |
 
 ## mvc-htmx
 
-- **Layouts:** `_ViewStart.cshtml` per portal folder sets `Layout`; the sidebar and the user menu are view components reading the current user, so no controller passes menu data.
+- **Layouts:** `_ViewStart.cshtml` per portal folder sets `Layout`; the sidebar and the user menu are view components reading the current user, so no controller passes menu data. The sidebar view component applies the menu settings with the same arrange function the closed-notice filter uses.
 - **Tables:** the DataTable body and pager are one partial; filters, sort and paging swap only that partial with `hx-get`, `hx-target` and `hx-push-url="true"`, so the address keeps the state (SHELL-D11). The controller binds `page`, `pageSize`, `sort` and filters from the query string.
 - **Forms:** server validation re-renders the form partial with `ModelState` errors under each field; rule errors from services become `ModelState.AddModelError`. Set `type="text"` on date inputs: the Input Tag Helper renders `type="date"` or `datetime-local` for date properties and keeps a `type` written in the markup.
 - **Antiforgery:** forms get the token from the form tag helper; HTMX requests send it in the header named by `AntiforgeryOptions.HeaderName` (set it in one `htmx:configRequest` listener).
@@ -66,6 +70,7 @@ Applies when the back end is ASP.NET Core: profiles `mvc-htmx` (MVC + Razor + HT
 ## react-vite
 
 - **Layouts:** one layout route per portal with an `<Outlet>`; a guard route reads the current user from the API before the layout renders.
+- **Menu settings:** `/me` carries the stored settings; `arrangeMenu` in `src/lib/menu.ts` (unit-tested with Vitest) builds the sidebar, the breadcrumb and the closed notice; the Menu settings page edits a copy and saves it whole with its version, then refreshes the current user so the saver sees the result at once.
 - **Data fetching:** one API client generated from the build-time OpenAPI file, behind one wrapper that maps 401 to the sign-in page with `next` = `location.pathname + location.search`, the error body to field errors, and a failed fetch to the connection message (SHELL-D06, SHELL-D16, SHELL-D21, SHELL-D22).
 - **Dates in the browser:** `Intl.DateTimeFormat('en-GB', { timeZone, day: '2-digit', month: '2-digit', year: 'numeric' })` with the zone from the API, never the browser's; add 543 only when `shell.calendar` is พ.ศ. Keep calendar dates as `YYYY-MM-DD` strings: `new Date('2026-10-31')` is UTC midnight and shows the day before west of UTC.
 - **Language:** bilingual labels need no i18n library; option c) of SHELL-D07 needs one (pick it in the tech-stack doc and check its licence).

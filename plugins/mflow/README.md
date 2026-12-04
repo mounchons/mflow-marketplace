@@ -29,7 +29,7 @@ claude --plugin-dir ./mflow-marketplace/plugins/mflow
 
 ตรวจความถูกต้องหลังแก้ไฟล์: `claude plugin validate ./plugins/mflow`
 
-## คำสั่ง (v0.73)
+## คำสั่ง (v0.74)
 
 ไม่แน่ใจว่าใช้คำสั่งไหน: `/mflow:help <สถานการณ์>` ทุกคำสั่งจบด้วยสรุปว่าอะไรเปลี่ยน กับคำสั่งถัดไปหนึ่งคำสั่ง (เขียนลงส่วน Now ของ STATUS.md ด้วย)
 
@@ -178,7 +178,7 @@ mflow คุม `/opsx:*` ผ่าน `openspec/config.yaml` ไฟล์เด
 | `users` | จัดการบัญชี เชิญ รีเซ็ตรหัส Profile | `user-accounts` | auth, permission, audit, mail |
 | `api` | route error body list แบ่งหน้า วันเวลา health OpenAPI log environment | `api-conventions` | — |
 | `upload` | อัปโหลดและดาวน์โหลดไฟล์ ตรวจชนิดจริง พักก่อนผูก สิทธิ์ดาวน์โหลด | `file-upload` | audit, settings |
-| `shell` | layout ภาษา วันเวลา ตาราง ฟอร์ม ข้อความ หน้า error | `web-shell` | — |
+| `shell` | layout ภาษา วันเวลา ตาราง ฟอร์ม ข้อความ หน้า error และ (รุ่น 2, 0.74) หน้าจัดการเมนู: เปิดปิด เรียง ย้ายรายการไปกลุ่มอื่น สร้างกลุ่ม แก้ชื่อกลุ่มและเมนู เส้นคั่น คืนค่าเริ่มต้น | `web-shell` | — |
 | `jobs` | งานเบื้องหลัง รอบเวลา การลองใหม่ จอติดตาม | `background-jobs` | audit |
 | `import-export` | นำเข้าและส่งออก Excel ตรวจทั้งไฟล์ก่อนบันทึก รายงานแถวที่ผิด | `import-export-print` | audit, upload |
 | `integration` | เรียกระบบภายนอก การลองใหม่ log จอติดตาม ระบบจำลอง | `integration` | audit, settings, jobs |

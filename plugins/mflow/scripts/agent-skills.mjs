@@ -86,7 +86,7 @@ export const SKILLS = [
     name: "mflow-e2e",
     source: "e2e",
     describe: " Codex runs them only while mflow's E2E guard in .codex/hooks.json is on; OpenCode writes them but never runs them.",
-    references: ["init/references/stacks.md", "theme/references/responsive.md", "e2e/references/chain.md"],
+    references: ["init/references/stacks.md", "theme/references/responsive.md", "e2e/references/chain.md", "e2e/references/cases.md"],
     scripts: ["e2e-guard.mjs", "results.mjs", "lib.mjs"],
     edits: [
       [/^- Only this screen's or this flow's test files, in the foreground,.*$/m,

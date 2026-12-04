@@ -78,7 +78,7 @@ test("write creates the four skills with frontmatter Codex and OpenCode accept a
   }
   const e = p.read(".agents/skills/mflow-e2e/SKILL.md");
   assert.match(e, /`\.agents\/skills\/mflow-e2e\/references\/chain\.md`/, "the chain sketch is named from the repository root");
-  assert.ok(p.exists(".agents/skills/mflow-e2e/references/chain.md") && p.exists(GUARD) && p.exists(".agents/skills/mflow-e2e/scripts/lib.mjs"));
+  assert.ok(p.exists(".agents/skills/mflow-e2e/references/chain.md") && p.exists(".agents/skills/mflow-e2e/references/cases.md") && p.exists(GUARD) && p.exists(".agents/skills/mflow-e2e/scripts/lib.mjs"));
   assert.match(e, /E2E guard check/);
   assert.match(e, /`playwright-cli -s=mflow-e2e open <url>`/, "the page is looked at with Playwright CLI, in one named session");
   assert.match(e, /`playwright-cli -s=mflow-e2e close`/);

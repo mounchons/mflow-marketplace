@@ -27,7 +27,9 @@ const DIRS = [".claude-plugin", "agents", "agy", "hooks", "packs", "scripts", "s
 const FILES = ["compat.json"];
 
 const toPosix = (p) => String(p).split(path.sep).join("/");
-const hash = (buf) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16);
+// A text file is hashed with LF line ends (0.72.2): a Windows checkout of the plugin (CRLF) and the installed copy
+// (as fetched) hold the same text, and doctor called BanchiDesk's copy outdated at the same version (2026-12-04).
+const hash = (buf) => crypto.createHash("sha256").update(buf.includes(0) ? buf : buf.toString("utf8").replace(/\r\n/g, "\n")).digest("hex").slice(0, 16);
 const pluginVersion = () => JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, ".claude-plugin", "plugin.json"), "utf8")).version;
 
 function pluginFiles() {

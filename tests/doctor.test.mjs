@@ -1,5 +1,6 @@
 // Doctor: a read-only report that names what is broken, out of date or untested, each with a fix.
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, test } from "node:test";
@@ -166,6 +167,30 @@ test("the copy for Claude Code on the web is ok when current, a warn with a fix 
   assert.match(lag.fix, /\/mflow:init/);
   fs.rmSync(path.join(p.root, ".claude/skills/mflow/.mflow-vendor.json"));
   assert.equal(doctor()["cloud-copy"].status, "info");
+});
+
+test("the settings mflow reads are known to doctor, and a copy differing from the plugin at its version says so", () => {
+  initialised();
+  const cfg = JSON.parse(p.read(".mflow/config.json"));
+  Object.assign(cfg, { statusGuard: { enabled: true }, packs: ["foundation"], applyBy: "codex", setup: { pushRules: true }, checks: {} });
+  p.write(".mflow/config.json", JSON.stringify(cfg));
+  const c = doctor();
+  assert.notEqual(c.config.status, "warn", c.config.detail);
+  assert.equal(run(p, "vendor.mjs", ["write"]).status, 0);
+  const mark = JSON.parse(p.read(".claude/skills/mflow/.mflow-vendor.json"));
+  mark.files["skills/help/SKILL.md"] = "0000000000000000";
+  p.write(".claude/skills/mflow/.mflow-vendor.json", JSON.stringify(mark));
+  const same = doctor()["cloud-copy"];
+  assert.equal(same.status, "warn");
+  assert.match(same.detail, /like the plugin, but its files differ/);
+});
+
+test("the copy's hashes read text with LF line ends, so a CRLF checkout of the same text matches", () => {
+  initialised();
+  assert.equal(run(p, "vendor.mjs", ["write"]).status, 0);
+  const mark = JSON.parse(p.read(".claude/skills/mflow/.mflow-vendor.json"));
+  const text = fs.readFileSync(new URL("../plugins/mflow/skills/help/SKILL.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(mark.files["skills/help/SKILL.md"], crypto.createHash("sha256").update(text).digest("hex").slice(0, 16));
 });
 
 // 0.48.1: a text version committed before .mflow/cache/.gitignore existed, of a source git ignores, is a

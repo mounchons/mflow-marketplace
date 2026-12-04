@@ -24,7 +24,9 @@ const plugin = JSON.parse(fs.readFileSync(path.join(PLUGIN, ".claude-plugin", "p
 const compat = JSON.parse(fs.readFileSync(path.join(PLUGIN, "compat.json"), "utf8"));
 const today = new Date().toISOString().slice(0, 10);
 const STATUS_WARN_BYTES = 100 * 1024;
-const KNOWN_SETTINGS = ["version", "hotspotsDir", "sourceDir", "inboxDir", "discussDir", "statusLogEntriesInContext", "stopGuard", "applySubagent", "tools", "e2eMaxWorkers", "asBuilt"];
+// Every top-level key loadConfig (lib.mjs) or a script reads; statusGuard, packs, applyBy, setup and checks were missing
+// until 0.72.2, so doctor called them unused in BanchiDesk (2026-12-04).
+const KNOWN_SETTINGS = ["version", "hotspotsDir", "sourceDir", "inboxDir", "discussDir", "statusLogEntriesInContext", "statusGuard", "stopGuard", "applySubagent", "tools", "e2eMaxWorkers", "asBuilt", "packs", "applyBy", "setup", "checks"];
 
 const checks = [];
 const add = (id, status, detail, fix) => checks.push({ id, status, detail, ...(fix ? { fix } : {}) });
@@ -199,7 +201,7 @@ function projectChecks() {
   // The copy for Claude Code on the web: the web installs no plugins, so a session there loads mflow only from it.
   const copy = vendorStatus(root);
   if (copy.foreign) add("cloud-copy", "info", ".claude/skills/mflow is not mflow's copy (no .mflow-vendor.json), so mflow leaves it alone and writes none there");
-  else if (copy.present && !copy.current) add("cloud-copy", "warn", `.claude/skills/mflow is mflow ${copy.version}, the plugin is ${plugin}`, "Run /mflow:init, which refreshes the copy (vendor.mjs write)");
+  else if (copy.present && !copy.current) add("cloud-copy", "warn", copy.version === plugin ? `.claude/skills/mflow is mflow ${copy.version} like the plugin, but its files differ from the plugin's` : `.claude/skills/mflow is mflow ${copy.version}, the plugin is ${plugin}`, "Run /mflow:init, which refreshes the copy (vendor.mjs write)");
   else if (copy.present) add("cloud-copy", "ok", `copy for Claude Code on the web: mflow ${plugin}`);
 
   // Consultations (optional): a session file that cannot be read hides nothing, but should be fixed.

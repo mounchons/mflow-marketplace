@@ -31,6 +31,27 @@ export function commitsInCommand(command) {
   return false;
 }
 
+const unquote = (s) => s.replace(/^(["'])(.*)\1$/, "$2");
+
+/**
+ * The folders the `git commit`s of a shell line run in: `cd <dir>` (Set-Location, pushd) before them moves the
+ * folder, `git -C <dir> commit` names it, relative to the folder before it. A session in the main checkout commits
+ * a request's work in that request's worktree this way (0.73.0), so the guard judges that folder, not the session's.
+ */
+export function commitDirs(command, cwd) {
+  const dirs = [];
+  let here = path.resolve(cwd || ".");
+  for (let segment of String(command).split(/&&|\|\||[;|\n]/)) {
+    segment = segment.trim().replace(/^[({]\s*/, "");
+    const cd = /^(?:cd|Set-Location|sl|pushd)(?:\s+-(?:LiteralPath|Path))?\s+("[^"]+"|'[^']+'|\S+)\s*[)}]?\s*$/i.exec(segment);
+    if (cd) { here = path.resolve(here, unquote(cd[1])); continue; }
+    if (!commitsInCommand(segment)) continue;
+    const c = /\s-C\s+("[^"]+"|'[^']+'|\S+)/.exec(segment);
+    dirs.push(c ? path.resolve(here, unquote(c[1])) : here);
+  }
+  return dirs;
+}
+
 const pass = (why) => {
   if (process.env.MFLOW_DEBUG) process.stderr.write(`status-guard: ${why}\n`);
   process.exit(0);
@@ -40,6 +61,12 @@ function main() {
   const input = readStdinJson();
   const command = input?.tool_input?.command;
   if (typeof command !== "string" || !commitsInCommand(command)) pass("not a git commit");
+
+  // A commit in a linked worktree, made from a session in the main checkout (`git -C <worktree> commit`, `cd <worktree>`):
+  // its branch leaves STATUS.md to the main checkout, and the main checkout's own state is not this commit's.
+  const targets = commitDirs(command, input.cwd || process.env.CLAUDE_PROJECT_DIR);
+  if (targets.length && targets.every((d) => { try { return Boolean(worktreeInfo(d)?.linked); } catch { return false; } }))
+    pass("commit in a linked worktree: STATUS.md is written in the main checkout when the branch is merged");
 
   const root = findRoot(process.env.CLAUDE_PROJECT_DIR || input.cwd);
   if (!root) pass("not an mflow project");

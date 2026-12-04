@@ -217,6 +217,7 @@ export function land(root, name) {
   const w = list(root).worktrees.find((x) => x.branch === branch);
   if (!w) throw new Error(`no worktree holds ${branch}`);
   if (w.main) throw new Error(`${branch} is checked out in the main checkout; land works on a fix in its own worktree`);
+  if (w.here) throw new Error(`this shell is in ${w.dir}; run land from the main checkout (cd "${main}"), so the folder can be removed after the merge`);
   if (git(["status", "--porcelain"], w.dir).out.trim()) throw new Error(`${w.dir} has uncommitted changes; commit the fix there first`);
   if (!git(["merge-base", "--is-ancestor", "main", branch], main).ok) throw new Error(`${branch} does not hold main yet: run \`git merge main\` in ${w.dir}, then its tests, and land again`);
   const on = git(["branch", "--show-current"], main).out.trim();

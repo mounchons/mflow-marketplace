@@ -53,6 +53,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findRoot, loadConfig, frontmatter, readText, run, writeFileAtomic } from "./lib.mjs";
+import { list as listWorktrees } from "./worktree.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = path.join(here, "..", "skills", "discuss", "assets", "discussion.md");
@@ -489,11 +490,21 @@ function cited(root, ref) {
 
 /** The discussion docs a change cites, from every Markdown file in its folder (live or archived). */
 function docsOfChange(root, name) {
-  const changes = path.join(root, "openspec", "changes");
-  const archive = path.join(changes, "archive");
-  const archived = fs.existsSync(archive) ? fs.readdirSync(archive).filter((d) => d.endsWith(`-${name}`)).map((d) => path.join(archive, d)) : [];
-  const dirs = [path.join(changes, name), ...archived].filter((d) => fs.existsSync(d));
-  if (!dirs.length) throw new Error(`checks: no change '${name}' in openspec/changes or its archive`);
+  const foldersIn = (top) => {
+    const changes = path.join(top, "openspec", "changes");
+    const archive = path.join(changes, "archive");
+    const archived = fs.existsSync(archive) ? fs.readdirSync(archive).filter((d) => d.endsWith(`-${name}`)).map((d) => path.join(archive, d)) : [];
+    return [path.join(changes, name), ...archived].filter((d) => fs.existsSync(d));
+  };
+  let dirs = foldersIn(root);
+  // Since 0.73.0 a proposal is written on feat/<change> in its worktree, so before the merge only that worktree has it.
+  if (!dirs.length) {
+    try {
+      const w = listWorktrees(root).worktrees.find((x) => x.branch === `feat/${name}`);
+      if (w) dirs = foldersIn(w.dir);
+    } catch { /* not a git repository */ }
+  }
+  if (!dirs.length) throw new Error(`checks: no change '${name}' in openspec/changes or its archive, here or in the worktree of feat/${name}`);
   const dir = loadConfig(root).discussDir.replace(/\/+$/, "");
   const re = new RegExp(`${dir.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/\\d{2,}-[a-z0-9-]+\\.md`, "g");
   const found = new Set();

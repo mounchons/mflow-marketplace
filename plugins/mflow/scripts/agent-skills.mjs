@@ -74,7 +74,7 @@ export const SKILLS = [
     name: "mflow-review",
     source: "review",
     references: ["init/references/stacks.md", "theme/references/responsive.md", "screen/references/prototype-data.md"],
-    scripts: ["discuss.mjs", "pending.mjs", "results.mjs", "lib.mjs"],
+    scripts: ["discuss.mjs", "pending.mjs", "results.mjs", "worktree.mjs", "lib.mjs"],
     edits: [],
     notes: [
       "Write `Reviewer: codex`, `Reviewer: antigravity` or `Reviewer: opencode` in the report, whichever tool you are, and the `Author:` line as Report says. A verdict counts toward a merge only when the reviewer is not the author.",

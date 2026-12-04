@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, test } from "node:test";
 import { git, hasGit, project, run } from "./helpers.mjs";
-import { commitsInCommand } from "../plugins/mflow/scripts/status-guard.mjs";
+import { commitDirs, commitsInCommand } from "../plugins/mflow/scripts/status-guard.mjs";
 
 let p;
 afterEach(() => p?.cleanup());
@@ -373,4 +373,13 @@ test("the plugin has no Stop hook; the check runs before Bash and PowerShell", (
   assert.equal(hooks.Stop, undefined);
   const shell = hooks.PreToolUse.find((e) => e.matcher === "Bash|PowerShell");
   assert.ok(shell.hooks.some((h) => h.command.includes("status-guard.mjs")));
+});
+
+test("commitDirs follows cd and git -C to the folder each commit runs in", () => {
+  const base = path.resolve("/work/app");
+  assert.deepEqual(commitDirs("git commit -m x", base), [base]);
+  assert.deepEqual(commitDirs('git -C ".claude/worktrees/f1" commit -m x', base), [path.join(base, ".claude", "worktrees", "f1")]);
+  assert.deepEqual(commitDirs("cd .claude/worktrees/f1 && git add a && git commit -m x", base), [path.join(base, ".claude", "worktrees", "f1")]);
+  assert.deepEqual(commitDirs("Set-Location 'D:/x y'; git commit -m x", base), [path.resolve("D:/x y")]);
+  assert.deepEqual(commitDirs("git status", base), []);
 });

@@ -27,7 +27,9 @@ function repo() {
   git(p, "add", ".");
   git(p, "commit", "-q", "-m", "baseline");
 }
-const wt = (args, opts) => run(p, "worktree.mjs", args, opts);
+// land makes the merge commit itself: give it an identity, as a machine without one has none (CI, a fresh box).
+const IDENTITY = { GIT_AUTHOR_NAME: "mflow-test", GIT_AUTHOR_EMAIL: "test@example.invalid", GIT_COMMITTER_NAME: "mflow-test", GIT_COMMITTER_EMAIL: "test@example.invalid" };
+const wt = (args, opts = {}) => run(p, "worktree.mjs", args, { ...opts, env: { ...IDENTITY, ...(opts.env || {}) } });
 const inTree = (change) => path.join(p.root, ".claude", "worktrees", change);
 const gitIn = (dir, ...args) => git({ ...p, root: dir }, ...args);
 
@@ -348,18 +350,24 @@ test("land refuses a dirty fix, a main checkout off main or busy, and a fix that
   assert.equal(git(p, "status", "--porcelain").trim(), "", "the main checkout is left clean");
 });
 
-test("the commit guard of a session in the main checkout lets a commit in a request's worktree through", needsGit, () => {
+test("the commit guard of a session in the main checkout judges the worktree a commit goes to, not the main checkout", needsGit, () => {
   repo();
   const env = { CLAUDE_PROJECT_DIR: p.root, MFLOW_DEBUG: "1" };
   run(p, "session-start.mjs", [], { env, input: { session_id: "t-wt3", cwd: p.root, source: "startup" } });
   wt(["new", "f2", "--fix"]);
-  git(p, "commit", "-q", "-m", "ignore worktrees", "--", ".gitignore"); // the first worktree adds the line; the skill commits it
-  run(p, "session-start.mjs", [], { env, input: { session_id: "t-wt3", cwd: p.root, source: "startup" } });
   const dir = inTree("f2");
+  // The main checkout has unlogged work (the .gitignore line the first worktree added, and another tool's file).
+  p.write("src/other.txt", "another tool's work\n");
   fs.writeFileSync(path.join(dir, "src", "a.txt"), "changed\n");
-  const r = run(p, "status-guard.mjs", [], { env, input: { session_id: "t-wt3", cwd: p.root, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: `git -C "${dir}" commit -am fix` } } });
-  assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.json, null, "no deny: the main checkout has no unlogged work");
+  const guard = (command) => run(p, "status-guard.mjs", [], { env, input: { session_id: "t-wt3", cwd: p.root, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } } });
+  for (const command of [`git -C "${dir}" commit -am fix`, `cd "${dir}" && git add src/a.txt && git commit -m fix`, `git -C .claude/worktrees/f2 commit -am fix`]) {
+    const r = guard(command);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.json, null, command);
+    assert.match(r.stderr, /commit in a linked worktree/, command);
+  }
+  const here = guard("git commit -am work");
+  assert.equal(here.json?.hookSpecificOutput?.permissionDecision, "deny", "a commit in the main checkout is still asked for its entry");
 });
 
 test("the rule reaches every tool: AGENTS.md, agy's AGENTS.md and agy's briefing name a worktree per request and fix/<name>", () => {
@@ -374,4 +382,20 @@ test("the rule reaches every tool: AGENTS.md, agy's AGENTS.md and agy's briefing
   assert.match(read("scripts/agy-hook.mjs"), /in its own worktree on fix\/<name>\. In the main checkout every request gets its worktree before its first file/);
   assert.match(read("skills/delegate/SKILL.md"), /The proposal is committed on `feat\/<change>`\*\* in the change's worktree/);
   assert.match(read("skills/worktree/SKILL.md"), /^## `land <name>`: a fix into main, without asking$/m);
+});
+
+test("a proposal that lives only on feat/<change> is found by discuss checks from the main checkout, and land is refused from inside the fix", needsGit, () => {
+  repo();
+  wt(["new", "add-x"]);
+  const dir = inTree("add-x");
+  fs.mkdirSync(path.join(dir, "openspec", "changes", "add-x"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "openspec", "changes", "add-x", "proposal.md"), "## Why\nFrom docs/decisions/discuss/03-x.md\n");
+  const found = run(p, "discuss.mjs", ["checks", "--change", "add-x"]);
+  assert.equal(found.status, 0, found.stderr);
+  assert.deepEqual(found.json.docs, ["docs/decisions/discuss/03-x.md"]);
+  assert.match(run(p, "discuss.mjs", ["checks", "--change", "nothing-here"]).stderr, /here or in the worktree of feat\/nothing-here/);
+  wt(["new", "f3", "--fix"]);
+  const inside = wt(["land", "f3"], { cwd: inTree("f3"), env: { CLAUDE_PROJECT_DIR: inTree("f3") } });
+  assert.notEqual(inside.status, 0);
+  assert.match(inside.stderr, /run land from the main checkout/);
 });

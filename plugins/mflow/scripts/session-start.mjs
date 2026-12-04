@@ -161,6 +161,7 @@ try {
         `  - new or changed behaviour: \`${script} new <change>\` (\`.claude/worktrees/<change>\` on \`feat/<change>\`); write and commit the proposal there, then apply there; the merge is asked as apply says.\n` +
         `  - a fix that changes no behaviour: \`${script} new <name> --fix\` (\`fix/<name>\`); commit it there with its unit test, run \`git merge main\` there and the tests it touched, then \`${script} land <name>\` merges it into main without asking and removes the worktree; then add its STATUS.md entry here, commit it and push main.\n` +
         "  - then install the dependencies there as AGENTS.md `## Commands` says. Names: short kebab-case. An error from the script goes to the user as it is.\n" +
+        "- Not covered: the `/mflow:*` commands, which work where their skill says (`/mflow:night` and `/mflow:apply-all` make their own branches), the Backlog CLI, and work the user said to do on main.\n" +
         `- Work for another tool, asked in words: follow the \`<change>\` part of ${path.join(pluginRoot, "skills", "worktree", "SKILL.md")}; \`\${CLAUDE_PLUGIN_ROOT}\` there is ${pluginRoot}.`,
     );
   }

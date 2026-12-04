@@ -180,6 +180,26 @@ test("the copy refuses to write copies of itself (its skills are generated alrea
   assert.ok(!p.exists(".claude/skills/mflow"), "no web copy made from the copy");
 });
 
+test("the briefing carries the project's CLAUDE.md, its import lines dropped, as agy's rules too", () => {
+  p = project();
+  agy("write");
+  fs.writeFileSync(p.file("CLAUDE.md"), "@AGENTS.md\r\n\r\n## Claude Code specifics\r\n- New or changed behaviour: `/opsx:propose`.\r\n");
+  const text = JSON.parse(hook("session-start", { hookEventName: "SessionStart" })).injectSteps[0].systemMessage.systemMessage;
+  assert.match(text, /^# mflow briefing/);
+  assert.match(text, /## The project's CLAUDE\.md: your rules too/);
+  assert.match(text, /New or changed behaviour: `\/opsx:propose`\./);
+  assert.match(text, /feat\/<change> in its own worktree, never as a commit on main/);
+  assert.doesNotMatch(text, /^@AGENTS\.md/m);
+  // From a folder inside the project, the same file.
+  fs.mkdirSync(p.file("web/src"), { recursive: true });
+  assert.match(hook("session-start", { hookEventName: "SessionStart", cwd: p.file("web/src"), workspacePaths: [p.file("web/src")] }), /New or changed behaviour/);
+  // No CLAUDE.md: the briefing alone.
+  fs.rmSync(p.file("CLAUDE.md"));
+  assert.doesNotMatch(hook("session-start", { hookEventName: "SessionStart" }), /your rules too/);
+  // The rules say where to find them.
+  assert.match(fs.readFileSync(p.file(`${DEST}/rules/AGENTS.md`), "utf8"), /your rules too/);
+});
+
 test("a run mflow started from a brief gets no briefing, and its guards still hold", () => {
   p = project();
   agy("write");

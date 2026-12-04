@@ -57,6 +57,47 @@ const workDir = (input) => input?.cwd || input?.workspacePaths?.[0] || "";
 // (agy 1.5.23), so a leading slash command is skipped.
 export const BRIEF_RUN = /^\s*(?:\/[\w-]+\s+)?"?Read the mflow brief at /;
 
+/** Most of CLAUDE.md the briefing carries: the file stays readable in one look, and a huge one is cut, said so. */
+export const CLAUDE_MD_MAX = 16_000;
+
+/**
+ * The project's CLAUDE.md for agy, which never reads it: mflow's init puts the routing rules there (new or changed
+ * behaviour through /opsx:propose and apply on feat/<change> in its worktree, parallel work, checks, next feature),
+ * and BanchiDesk's agy sessions of 2026-12-04 put behaviour changes straight on main without them. The nearest
+ * CLAUDE.md from the folder agy works in up to the repository root (a worktree holds its own committed copy), its
+ * `@file` import lines dropped (AGENTS.md, which agy reads itself). Null when there is none.
+ */
+export function claudeRules(cwd) {
+  if (!cwd) return null;
+  let dir = path.resolve(cwd);
+  for (;;) {
+    const file = path.join(dir, "CLAUDE.md");
+    if (fs.existsSync(file)) {
+      let text = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n").split("\n").filter((l) => !/^@\S+\s*$/.test(l)).join("\n").trim();
+      if (!text) return null;
+      if (text.length > CLAUDE_MD_MAX) text = `${text.slice(0, CLAUDE_MD_MAX)}\n\n(cut here: read the rest in ${file})`;
+      return { file, text };
+    }
+    if (fs.existsSync(path.join(dir, ".git"))) return null;
+    const up = path.dirname(dir);
+    if (up === dir) return null;
+    dir = up;
+  }
+}
+
+/** The briefing's closing part: the project's Claude Code rules, which are agy's rules too. */
+export function claudeRulesPart(cwd) {
+  const rules = claudeRules(cwd);
+  if (!rules) return "";
+  return [
+    "",
+    "## The project's CLAUDE.md: your rules too",
+    `The rules below are ${rules.file}, written for Claude Code. In agy they are yours as well, with the translations of the mflow plugin's rules (questions in plain text, no subagents, no plan mode). Above all: new or changed behaviour that the specs describe, or do not describe yet, goes through /opsx:propose and then /opsx:apply on its own branch feat/<change> in its own worktree, never as a commit on main; only a fix that changes no behaviour the specs describe goes on without a change.`,
+    "",
+    rules.text,
+  ].join("\n");
+}
+
 /** agy's SessionStart answer, or null when mflow has nothing to say (not an mflow project, or a brief's run). */
 export function sessionStart(input) {
   if (BRIEF_RUN.test(String(input?.lastUserInput || ""))) return null;
@@ -69,7 +110,7 @@ export function sessionStart(input) {
   }, cwd);
   const context = out?.hookSpecificOutput?.additionalContext;
   if (typeof context !== "string" || !context.trim()) return null;
-  return { injectSteps: [{ systemMessage: { systemMessage: context } }] };
+  return { injectSteps: [{ systemMessage: { systemMessage: context + claudeRulesPart(cwd) } }] };
 }
 
 /** Guards run before a shell command, in the order Claude Code runs them. */

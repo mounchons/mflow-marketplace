@@ -7,7 +7,9 @@ This folder is mflow, a workflow plugin written for Claude Code, copied into the
 - `/mflow:<name>` is this plugin's skill `mflow:<name>`, with the same arguments. Where a skill's text says `$ARGUMENTS`, it means the text the user typed after the command.
 - `/opsx:propose`, `/opsx:apply`, `/opsx:archive` and `/opsx:explore` are this plugin's skills of those names, which run the project's OpenSpec skills (`openspec-propose`, `openspec-apply-change`, `openspec-archive-change`, `openspec-explore` in `.agents/skills/`). `openspec instructions apply` hands you the project's apply rules from `openspec/config.yaml` as `operationGuidance`: follow them.
 - `/mflow:test`, `/mflow:review`, `/mflow:e2e` and `/mflow:test-pr` run the skills `.agents/skills/mflow-test`, `mflow-review`, `mflow-e2e` and `mflow-test-pr`, which `/mflow:init` writes for Codex, OpenCode and you.
-- `/clear` means: tell the user to start a new `agy` session. `CLAUDE.md` means `AGENTS.md`, which you already read.
+- `/clear` means: tell the user to start a new `agy` session.
+- `CLAUDE.md`: the project's file holds the rules mflow wrote for Claude Code, and they are yours too: the mflow briefing at the start of each session ends with them under "The project's CLAUDE.md: your rules too" (or read the file at the repository root). Where a skill or AGENTS.md says "as CLAUDE.md says", follow those rules.
+- A request to change what the system does (a new or changed button, column, filter, endpoint, state or rule that the specs describe, or do not describe yet) is an OpenSpec change: `/opsx:propose`, then `/opsx:apply`, which works on its own branch `feat/<change>` in its own worktree, never on main. Only a fix that changes no behaviour the specs describe (the code brought back to the specs, a label, a style, a text) goes on without a change. When you are not sure, look for the behaviour in `openspec/specs/` first.
 
 ## Paths
 

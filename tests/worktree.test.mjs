@@ -163,7 +163,10 @@ test("apply on main moves the change to feat/<change>, stays on any other branch
   assert.ok(!/checks` key/.test(branch), "with or without checks");
   assert.equal(yamlItem(branch), branch, "a plain YAML item");
   assert.match(apply.at(-1), /On a `feat\/<change>` branch, then ask in one line which way, a\) first `\/mflow:test` and `\/mflow:review feat\/<change>` on this branch/);
-  assert.match(apply.at(-1), /or b\) merge it into main now, tested and reviewed later on main with the other waiting changes/);
+  assert.match(apply.at(-1), /or b\) merge it into main and push main now, tested and reviewed later on main with the other waiting changes, so the question reads as merge and push/);
+  // 0.74.0 (the user, 2026-12-04): the question after apply names the push of main with the merge.
+  assert.match(apply.at(-1), /merged into main and main pushed once the review approves/);
+  assert.match(read("templates/CLAUDE.md"), /ask in one line about the merge and the push of main together \(merge และ push\)/);
   assert.equal(yamlItem(apply.at(-1)), apply.at(-1), "a plain YAML item");
   // The user, 2026-11-25 ("a และรองรับ b"): a change reviewed on its branch fills its row, so /mflow:review pending
   // does not review it again after the merge.

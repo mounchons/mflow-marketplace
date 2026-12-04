@@ -149,13 +149,21 @@ try {
       );
     }
   }
-  // CLAUDE.md lets Claude make a worktree when the user asks for parallel work in words; the project cannot
-  // know where the plugin is installed, so the briefing names the steps and the script.
+  // Every request typed in the main checkout gets its own worktree (the user's word, 2026-12-04: Claude Code and agy
+  // take requests for different screens at the same time, in the same folder, and must not touch each other's files).
+  // The project cannot know where the plugin is installed, so the briefing names the script.
   const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-  parts.push(
-    "## Parallel work\n" +
-      `- Asked in words to work on a change in its own folder, at the same time as other work, or by another tool: follow the \`<change>\` part of ${path.join(pluginRoot, "skills", "worktree", "SKILL.md")} without waiting for /mflow:worktree; \`\${CLAUDE_PLUGIN_ROOT}\` there is ${pluginRoot}.`,
-  );
+  const script = `node "${path.join(pluginRoot, "scripts", "worktree.mjs")}"`;
+  if (!wt.linked) {
+    parts.push(
+      "## Worktree per request\n" +
+        "- This session is in the main checkout, where other sessions and tools may be working too. Before the first file of a request to build or fix something, make its own worktree without asking, do every edit, build, test and commit there (its path in each command and edit), and say in one line which folder and branch the work is on:\n" +
+        `  - new or changed behaviour: \`${script} new <change>\` (\`.claude/worktrees/<change>\` on \`feat/<change>\`); write and commit the proposal there, then apply there; the merge is asked as apply says.\n` +
+        `  - a fix that changes no behaviour: \`${script} new <name> --fix\` (\`fix/<name>\`); commit it there with its unit test, run \`git merge main\` there and the tests it touched, then \`${script} land <name>\` merges it into main without asking and removes the worktree; then add its STATUS.md entry here, commit it and push main.\n` +
+        "  - then install the dependencies there as AGENTS.md `## Commands` says. Names: short kebab-case. An error from the script goes to the user as it is.\n" +
+        `- Work for another tool, asked in words: follow the \`<change>\` part of ${path.join(pluginRoot, "skills", "worktree", "SKILL.md")}; \`\${CLAUDE_PLUGIN_ROOT}\` there is ${pluginRoot}.`,
+    );
+  }
   // Checks of merged changes (checks.mjs), once the project opted in with "checks" in .mflow/config.json.
   if (cfg?.checks) {
     try {

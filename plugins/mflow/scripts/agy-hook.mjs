@@ -92,7 +92,7 @@ export function claudeRulesPart(cwd) {
   return [
     "",
     "## The project's CLAUDE.md: your rules too",
-    `The rules below are ${rules.file}, written for Claude Code. In agy they are yours as well, with the translations of the mflow plugin's rules (questions in plain text, no subagents, no plan mode). Above all: new or changed behaviour that the specs describe, or do not describe yet, goes through /opsx:propose and then /opsx:apply on its own branch feat/<change> in its own worktree, never as a commit on main; only a fix that changes no behaviour the specs describe goes on without a change.`,
+    `The rules below are ${rules.file}, written for Claude Code. In agy they are yours as well, with the translations of the mflow plugin's rules (questions in plain text, no subagents, no plan mode). Above all: new or changed behaviour that the specs describe, or do not describe yet, goes through /opsx:propose and then /opsx:apply on its own branch feat/<change> in its own worktree, never as a commit on main; only a fix that changes no behaviour the specs describe goes on without a change, in its own worktree on fix/<name>. In the main checkout every request gets its worktree before its first file, as the briefing's Worktree per request says, since Claude Code may be working in the same folder.`,
     "",
     rules.text,
   ].join("\n");

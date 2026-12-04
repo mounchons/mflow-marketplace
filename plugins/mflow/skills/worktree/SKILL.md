@@ -2,19 +2,19 @@
 name: worktree
 description: "Give a change its own worktree and branch feat/<change>, so several sessions and tools (Claude Code, Codex, Antigravity, OpenCode) work at the same time without moving each other's checkout; list the worktrees, merge one into main, or remove one once merged."
 disable-model-invocation: true
-argument-hint: "<change> [--to claude|codex|antigravity|opencode] [--dir <path>] | list | merge <change> | remove <change>"
+argument-hint: "<change> [--fix] [--to claude|codex|antigravity|opencode] [--dir <path>] | list | merge <change> | land <name> | remove <change> [--fix]"
 ---
 
 One change, one branch, one folder. Two sessions in one folder share its checkout, so a branch switch in one moves the other; a worktree per change keeps them apart. Everything mflow needs is committed (AGENTS.md, CLAUDE.md, `openspec/config.yaml`, `.agents/skills/`, `.claude/skills/`, `.mflow/config.json`), so every tool finds mflow in the worktree: Claude Code loads the main checkout's project-scope plugins in its worktrees and shares its auto memory, and Codex, Antigravity and OpenCode read AGENTS.md and `.agents/skills/`. The rules every tool follows there are in AGENTS.md `## Branches and worktrees`.
 
-Scripts: `node "${CLAUDE_PLUGIN_ROOT}/scripts/worktree.mjs" <command>`, run from the main checkout or any worktree. Claude also follows the `<change>` part without the command when the user asks for parallel work in words (CLAUDE.md, the briefing's `## Parallel work`); `list`, `merge` and `remove` wait for the command or a plain yes.
+Scripts: `node "${CLAUDE_PLUGIN_ROOT}/scripts/worktree.mjs" <command>`, run from the main checkout or any worktree. Nobody needs to type this command for a worktree: every request typed in the main checkout gets one before its first file, in every tool (AGENTS.md `## Branches and worktrees`, the briefing's `## Worktree per request`), and Claude follows the `<change>` part without the command for work given to another tool in words. The command is for a worktree made on purpose and for `list`, `merge` and `remove`, which wait for the command or a plain yes; `land` is how a fix reaches main, run without asking.
 
 The usual layout: develop in worktrees, one per change, and keep the main checkout on `main` for `/mflow:test`, `/mflow:review pending` and `/mflow:e2e`, which run on what is merged while the next changes go on.
 
 ## `<change>`: a worktree for a change
 
 1. The change's proposal, when it exists, must be committed: the worktree holds committed files only. When `openspec/changes/<change>/` has uncommitted files here, commit them on this branch first, added by name.
-2. Run `worktree.mjs new <change>` (`--dir <path>` when the user gave one). It makes `.claude/worktrees/<change>` in the main checkout on `feat/<change>` from `main` (the existing branch when there is one), copies the git-ignored files `.worktreeinclude` names, and adds `.claude/worktrees/` to `.gitignore` when missing. When `gitignored` is set, commit `.gitignore`. An error (the branch is checked out elsewhere, the folder exists) goes to the user as it is.
+2. Run `worktree.mjs new <change>` (`--fix` for a fix that changes no behaviour, which goes on `fix/<change>`; `--dir <path>` when the user gave one). It makes `.claude/worktrees/<change>` in the main checkout on `feat/<change>` from `main` (the existing branch when there is one), copies the git-ignored files `.worktreeinclude` names, and adds `.claude/worktrees/` to `.gitignore` when missing. When `gitignored` is set, commit `.gitignore`. An error (the branch is checked out elsewhere, the folder exists) goes to the user as it is.
 3. Install the dependencies in the new folder as AGENTS.md `## Commands` says (package restore, `npm install` per web project, `dotnet tool restore`), in the foreground. When AGENTS.md names none, say so in one line and leave it to the first build.
 4. Tell the user, in a few lines: the folder, the branch, the files copied, every warning (a long path on Windows, no `.worktreeinclude`), and how to start the tool `--to` names (Claude Code when none) from `start`, in a new terminal, because this session stays where it is:
    - Claude Code: `start.claude`, then `/opsx:apply <change>` there.
@@ -25,6 +25,10 @@ The usual layout: develop in worktrees, one per change, and keep the main checko
 ## `list`
 
 Run `worktree.mjs list` and show each worktree: its branch, the change a `feat/` branch names, its folder, and which one is the main checkout and which one is this session's. For each `feat/` branch say whether main already holds it (`git merge-base --is-ancestor feat/<change> main`).
+
+## `land <name>`: a fix into main, without asking
+
+For a fix on `fix/<name>` (the user's standing word, 2026-12-04). In its worktree: the fix committed with its unit test, `git merge main` run there, then the build and the tests the fix touched, passing. Then `worktree.mjs land <name>`: it checks that `fix/<name>` holds main, that its worktree is clean, that the main checkout is on `main` and git is not busy there (a merge, a rebase, a lock), merges with `--no-ff`, and removes the worktree and the branch. A refusal or a conflict (undone by the script) goes to the user as it is, after one more `git merge main` and land when main had moved; never force it. Not while a test, review or E2E run is going in the main checkout. After it: reread STATUS.md in the main checkout, add the fix's entry, commit it by name and push main.
 
 ## `merge <change>`: from the main checkout
 

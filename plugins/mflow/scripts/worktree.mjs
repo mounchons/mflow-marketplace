@@ -10,8 +10,13 @@
 //   node worktree.mjs where                              this checkout: linked or main, branch, main folder
 //   node worktree.mjs setup [--dry-run]                  .gitignore, .gitattributes and .worktreeinclude (by /mflow:init)
 //   node worktree.mjs list                               every worktree with its branch and change
-//   node worktree.mjs new <change> [--from main] [--dir <path>]
-//   node worktree.mjs remove <change> [--dir <path>]     only when clean and merged into main
+//   node worktree.mjs new <change> [--fix] [--from main] [--dir <path>]
+//   node worktree.mjs land <name>                        a fix/<name> merged into main, its worktree and branch removed
+//   node worktree.mjs remove <change> [--fix] [--dir <path>]   only when clean and merged into main
+//
+// Every request typed to a session in the main checkout gets its worktree before its first file is written
+// (AGENTS.md `## Branches and worktrees`): `feat/<change>` for an OpenSpec change, `fix/<name>` (--fix) for a
+// fix that changes no behaviour, which `land` merges into main without asking once its tests pass.
 //
 // The default folder is `.claude/worktrees/<change>` in the main checkout, where Claude Code's --worktree
 // and EnterWorktree put theirs, kept out of git by a `.gitignore` line this script adds when missing.
@@ -24,7 +29,7 @@ import { findRoot, worktreeInfo } from "./lib.mjs";
 export const NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
 export const WORKTREES = ".claude/worktrees";
 export const INCLUDE = ".worktreeinclude";
-export const branchOf = (change) => `feat/${change}`;
+export const branchOf = (change, { fix = false } = {}) => `${fix ? "fix" : "feat"}/${change}`;
 // Folders deeper than this on Windows leave little room under the 260-character limit when long paths are off.
 const LONG_ROOT = 100;
 
@@ -56,8 +61,9 @@ export function list(root) {
   for (const w of out) {
     w.main = same(w.dir, info.main);
     w.here = same(w.dir, info.top);
-    const m = /^feat\/(.+)$/.exec(w.branch);
-    w.change = m ? m[1] : null;
+    const m = /^(feat|fix)\/(.+)$/.exec(w.branch);
+    w.change = m ? m[2] : null;
+    w.kind = m ? m[1] : null;
   }
   return { main: info.main, here: info.top, linked: info.linked, worktrees: out };
 }
@@ -129,11 +135,11 @@ export function setup(root, { dryRun = false } = {}) {
   return result;
 }
 
-export function create(root, change, { from = "main", dir } = {}) {
+export function create(root, change, { from = "main", dir, fix = false } = {}) {
   if (!NAME_RE.test(change || "")) throw new Error(`change name must be kebab-case (${NAME_RE}): ${JSON.stringify(change)}`);
   const info = mainOf(root);
   const main = info.main;
-  const branch = branchOf(change);
+  const branch = branchOf(change, { fix });
   const target = path.resolve(main, dir || path.join(WORKTREES, change));
   if (fs.existsSync(target)) throw new Error(`folder already exists: ${target}`);
   const warnings = [];
@@ -143,7 +149,7 @@ export function create(root, change, { from = "main", dir } = {}) {
   const exists = git(["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], main).ok;
   if (!exists && !git(["rev-parse", "--verify", "--quiet", `${from}^{commit}`], main).ok) throw new Error(`no commit named ${from} to start ${branch} from`);
   // The worktree holds committed files only: a proposal still uncommitted in the main checkout stays behind.
-  const pending = git(["status", "--porcelain", "--", `openspec/changes/${change}`], main).out.trim();
+  const pending = fix ? "" : git(["status", "--porcelain", "--", `openspec/changes/${change}`], main).out.trim();
   if (pending) warnings.push(`openspec/changes/${change}/ has uncommitted files in the main checkout; commit them on ${info.branch || "its branch"} first, or the worktree goes without them`);
 
   const gitignored = !dir ? ignoreWorktrees(main) : false;
@@ -187,10 +193,52 @@ export function create(root, change, { from = "main", dir } = {}) {
   };
 }
 
-export function remove(root, change, { dir } = {}) {
+/** Git's own markers that the main checkout is in the middle of something: a merge, a rebase, another git command. */
+function busy(main) {
+  for (const name of ["MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD", "index.lock"]) {
+    const p = git(["rev-parse", "--git-path", name], main).out.trim();
+    if (p && fs.existsSync(path.resolve(main, p))) return name;
+  }
+  return null;
+}
+
+/**
+ * A fix that changes no behaviour, done and tested in its worktree, merged into main without asking (the user's
+ * word, 2026-12-04): fix/<name> must already hold main (`git merge main` there, then its tests), its worktree
+ * must be clean, and the main checkout on `main` with no merge, rebase or git command going. Then
+ * `merge --no-ff` in the main checkout; a merge git refuses or one that conflicts is undone and reported, never
+ * forced. The worktree and the branch are removed after the merge; the caller writes STATUS.md and pushes main.
+ */
+export function land(root, name) {
+  if (!NAME_RE.test(name || "")) throw new Error(`fix name must be kebab-case: ${JSON.stringify(name)}`);
+  const info = mainOf(root);
+  const main = info.main;
+  const branch = branchOf(name, { fix: true });
+  const w = list(root).worktrees.find((x) => x.branch === branch);
+  if (!w) throw new Error(`no worktree holds ${branch}`);
+  if (w.main) throw new Error(`${branch} is checked out in the main checkout; land works on a fix in its own worktree`);
+  if (git(["status", "--porcelain"], w.dir).out.trim()) throw new Error(`${w.dir} has uncommitted changes; commit the fix there first`);
+  if (!git(["merge-base", "--is-ancestor", "main", branch], main).ok) throw new Error(`${branch} does not hold main yet: run \`git merge main\` in ${w.dir}, then its tests, and land again`);
+  const on = git(["branch", "--show-current"], main).out.trim();
+  if (on !== "main") throw new Error(`the main checkout ${main} is on ${on || "a detached HEAD"}, not main; nothing merged`);
+  const doing = busy(main);
+  if (doing) throw new Error(`the main checkout is busy (${doing}): wait until it is done; nothing merged`);
+  const merged = git(["merge", "--no-ff", "--no-edit", "-m", `Merge ${branch}`, branch], main);
+  if (!merged.ok) {
+    const conflict = fs.existsSync(path.resolve(main, git(["rev-parse", "--git-path", "MERGE_HEAD"], main).out.trim() || ".git/MERGE_HEAD"));
+    if (conflict) git(["merge", "--abort"], main);
+    throw new Error(`${conflict ? "the merge conflicted and was undone" : "git refused the merge"}: ${merged.err || merged.out.trim()}; run \`git merge main\` in ${w.dir} again, then land`);
+  }
+  const commit = git(["rev-parse", "HEAD"], main).out.trim();
+  const rm = git(["worktree", "remove", w.dir], main);
+  const del = rm.ok ? git(["branch", "-d", branch], main) : { ok: false, err: rm.err };
+  return { name, branch, merged: commit, dir: w.dir, removed: rm.ok, branchDeleted: del.ok, note: del.ok ? null : del.err };
+}
+
+export function remove(root, change, { dir, fix = false } = {}) {
   if (!NAME_RE.test(change || "")) throw new Error(`change name must be kebab-case: ${JSON.stringify(change)}`);
   const info = mainOf(root);
-  const branch = branchOf(change);
+  const branch = branchOf(change, { fix });
   const w = list(root).worktrees.find((x) => x.branch === branch || (dir && x.dir.toLowerCase() === path.resolve(info.main, dir).toLowerCase()));
   if (!w) throw new Error(`no worktree holds ${branch}`);
   if (w.main) throw new Error("that is the main checkout; it is never removed");
@@ -214,9 +262,10 @@ if (isMain) {
     if (cmd === "where") out = worktreeInfo(root);
     else if (cmd === "setup") out = setup(root, { dryRun: rest.includes("--dry-run") });
     else if (cmd === "list") out = list(root);
-    else if (cmd === "new") out = create(root, name, { from: opt("--from") || "main", dir: opt("--dir") });
-    else if (cmd === "remove") out = remove(root, name, { dir: opt("--dir") });
-    else throw new Error("usage: worktree.mjs where | setup [--dry-run] | list | new <change> [--from main] [--dir <path>] | remove <change> [--dir <path>]");
+    else if (cmd === "new") out = create(root, name, { from: opt("--from") || "main", dir: opt("--dir"), fix: rest.includes("--fix") });
+    else if (cmd === "land") out = land(root, name);
+    else if (cmd === "remove") out = remove(root, name, { dir: opt("--dir"), fix: rest.includes("--fix") });
+    else throw new Error("usage: worktree.mjs where | setup [--dry-run] | list | new <change> [--fix] [--from main] [--dir <path>] | land <name> | remove <change> [--fix] [--dir <path>]");
     process.stdout.write(JSON.stringify(out, null, 2) + "\n");
   } catch (err) {
     process.stderr.write(String(err.message || err) + "\n");

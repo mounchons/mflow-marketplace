@@ -8,6 +8,7 @@
 // not wrong, only untested. A tool whose JSON output mflow cannot read is reported here, where the
 // briefing can only say "unavailable".
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { compareVersions as cmp, findRoot, loadConfig, readJsonFile, readText, run } from "./lib.mjs";
@@ -24,6 +25,11 @@ const plugin = JSON.parse(fs.readFileSync(path.join(PLUGIN, ".claude-plugin", "p
 const compat = JSON.parse(fs.readFileSync(path.join(PLUGIN, "compat.json"), "utf8"));
 const today = new Date().toISOString().slice(0, 10);
 const STATUS_WARN_BYTES = 100 * 1024;
+// Codex loads only the first `project_doc_max_bytes` of a project's AGENTS.md and never reads the rest: 32 KiB
+// unless the machine's ~/.codex/config.toml raises it. Checked with codex-cli 0.174.0 on 2026-12-06: three of four
+// mflow projects were over it (43, 49 and 63 KB), and the sections cut off were the ones written for other tools.
+const CODEX_DOC_BYTES = 32 * 1024;
+const CODEX_DOC_NEAR = 0.9;
 // Every top-level key loadConfig (lib.mjs) or a script reads; statusGuard, packs, applyBy, setup and checks were missing
 // until 0.72.2, so doctor called them unused in BanchiDesk (2026-12-04).
 const KNOWN_SETTINGS = ["version", "hotspotsDir", "sourceDir", "inboxDir", "discussDir", "statusLogEntriesInContext", "statusGuard", "stopGuard", "applySubagent", "tools", "e2eMaxWorkers", "asBuilt", "packs", "applyBy", "setup", "checks"];
@@ -120,6 +126,7 @@ function projectChecks() {
     if (!/^## Stack\b/m.test(agents) || /^Profile:\s*TODO\s*$/m.test(agents)) gaps.push("no stack profile in ## Stack");
     if (gaps.length) add("agents", "warn", `AGENTS.md: ${gaps.join("; ")}`, "Run /mflow:init: it keeps your text and merges the missing parts");
     else add("agents", "ok", "AGENTS.md has a stack profile and the current sections");
+    agentsSize(path.join(root, "AGENTS.md"));
   }
   const status = readText(path.join(root, "STATUS.md"));
   if (status === null || !/^##\s*Now\b/m.test(status)) add("status", "warn", status === null ? "STATUS.md is missing" : "STATUS.md has no ## Now section", "Run /mflow:init, or add ## Now from the template");
@@ -236,6 +243,50 @@ function projectChecks() {
     if (guarded) add("prototype-mode", "ok", "the prototype-mode flag has its startup check");
     else add("prototype-mode", "warn", `Prototype:UseFakeData is read (${flagged.slice(0, 3).join(", ")}) but no startup check refuses it outside Development or Prototype: production could turn on fake users`, "/mflow:theme update access");
   }
+}
+
+/** `project_doc_max_bytes` of this machine's Codex: the top-level line of its config.toml, else Codex's default. */
+function codexDocLimit() {
+  const file = path.join(process.env.CODEX_HOME || path.join(os.homedir(), ".codex"), "config.toml");
+  const top = (readText(file) || "").replace(/\r\n/g, "\n").split(/^[ \t]*\[/m)[0];
+  const set = /^[ \t]*project_doc_max_bytes[ \t]*=[ \t]*(\d[\d_]*)/m.exec(top);
+  const value = set ? parseInt(set[1].replaceAll("_", ""), 10) : 0;
+  return value > 0 ? { limit: value, raised: true } : { limit: CODEX_DOC_BYTES, raised: false };
+}
+
+/** What a reader that stops after `cut` bytes loses: the `## ` section the cut falls in, and those after it. */
+function cutSections(buf, cut) {
+  const heads = [];
+  let at = 0;
+  for (const line of buf.toString("utf8").split("\n")) {
+    if (/^## \S/.test(line)) heads.push({ at, name: line.replace(/\r$/, "") });
+    at += Buffer.byteLength(line) + 1;
+  }
+  const inside = heads.filter((h) => h.at < cut).pop();
+  const never = heads.filter((h) => h.at >= cut).map((h) => "`" + h.name + "`");
+  return `it stops ${inside ? "inside `" + inside.name + "`" : "before the first section"} and never reads ${never.length ? never.join(", ") : "the end of it"}`;
+}
+
+/** AGENTS.md against what Codex loads of it, in bytes as the file is on disk (Thai is 3 bytes a letter). */
+function agentsSize(file) {
+  let buf;
+  try { buf = fs.readFileSync(file); } catch { return; }
+  const size = buf.length;
+  const n = (v) => v.toLocaleString("en-US");
+  const { limit, raised } = codexDocLimit();
+  const setting = raised ? `project_doc_max_bytes = ${limit} in this machine's Codex config.toml` : "Codex's default project_doc_max_bytes";
+  const shorten = "move text out of AGENTS.md into the documents it points to, and keep its rule sections before the reference tables (## Architecture, ## Domain vocabulary), as the template orders them";
+  if (size > limit) {
+    const wanted = [65536, 131072, 262144, 524288].find((v) => v >= size * 1.25) || Math.ceil(size * 1.25);
+    add("agents-size", "warn", `AGENTS.md is ${n(size)} bytes and Codex loads only the first ${n(limit)} (${setting}): ${cutSections(buf, limit)}`,
+      "Set `project_doc_max_bytes = " + wanted + "` at the top of ~/.codex/config.toml, above the first [table], on each machine that runs Codex here; or " + shorten);
+  } else if (size > CODEX_DOC_BYTES) {
+    add("agents-size", "info", `AGENTS.md is ${n(size)} bytes: Codex loads it whole here (${setting}), but with Codex's default of ${n(CODEX_DOC_BYTES)} on another machine ${cutSections(buf, CODEX_DOC_BYTES)}`,
+      "Set the same line in ~/.codex/config.toml on each machine that runs Codex here; or " + shorten);
+  } else if (size > limit * CODEX_DOC_NEAR) {
+    add("agents-size", "info", `AGENTS.md is ${n(size)} bytes, ${n(limit - size)} short of what Codex loads (${setting}): text added to it soon falls off the end`,
+      "Before it grows: " + shorten);
+  } else add("agents-size", "ok", `AGENTS.md is ${n(size)} bytes, inside the ${n(limit)} Codex loads`);
 }
 
 function parseJson(text) {

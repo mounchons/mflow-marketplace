@@ -18,6 +18,7 @@ If `$ARGUMENTS` describes a situation, recommend the one command that fits and t
 |---|---|
 | New repo, or first time using mflow here (it asks which stack first) | `/mflow:init` |
 | Check the setup, after an mflow upgrade, or when the briefing calls a CLI unavailable | `/mflow:help check setup` (runs the read-only doctor), then usually `/mflow:init` to take the changed templates |
+| Doctor says AGENTS.md is past what Codex loads (`agents-size`) | set the `project_doc_max_bytes` line doctor gives at the top of `~/.codex/config.toml` on each machine that runs Codex, or move long text out of AGENTS.md; then `/mflow:init`, which puts the rule sections before the tables |
 | Doctor says `openspec/config.yaml` lacks mflow's lines or their markers | rerun `/mflow:init`: `openspec-config.mjs` writes mflow's lines between the markers and keeps yours |
 | mflow's hook refused a Playwright run | run it again with `--workers=2`, and only from `/mflow:e2e` or `/mflow:test e2e`; to allow more browsers at once, set `e2eMaxWorkers` in `.mflow/config.json` |
 | `## Stack` has no `Project name (code)`, or the apps should follow the `<ProjectName>.Web.Frontend` / `.Web.Backend` / `.Api` naming | rerun `/mflow:init` (asks only the name), then `/mflow:discuss code-structure`; renaming an existing solution is a new code-structure doc and an OpenSpec change |

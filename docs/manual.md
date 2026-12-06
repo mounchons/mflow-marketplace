@@ -3,7 +3,7 @@
 | รายการ | ค่า |
 |---|---|
 | เอกสาร | คู่มือการใช้งานและลำดับการใช้คำสั่ง |
-| เวอร์ชัน plugin | 0.74.1 |
+| เวอร์ชัน plugin | 0.74.2 |
 | วันที่ | 2026-10-19 |
 | อ่านคู่กับ | `docs/requirement.md` (ทำไมถึงออกแบบแบบนี้), `plugins/mflow/README.md` (ติดตั้งและโครงสร้าง) |
 
@@ -996,6 +996,7 @@ briefing ของ session ถัดไป (เป็นส่วนแยก �
 | ผลตรวจของหน่วยกลับมาแล้ว อยากเลือกข้อที่จะแก้และตอบคำถาม | `/mflow:analyze AN-NNN แก้ F1,F3; Q1=a; ที่เหลือตามแนะนำ` (ข้อที่เปลี่ยน spec เข้า OpenSpec change ของหน่วย) |
 | มี folder ใหม่ในโค้ด หรืออยากแก้การแบ่งหน่วยตรวจ | `/mflow:analyze units` (หรือแก้ `.mflow/review-units.json` เอง) |
 | อยากให้ Codex หรือ OpenCode รัน test รีวิว หรือ E2E ระหว่างที่ Claude เขียนโค้ด | `$mflow-test` / `$mflow-review <branch>` / `$mflow-e2e <หน้าจอ>` ใน Codex, `/mflow-test` / `/mflow-review` / `/mflow-e2e` ใน OpenCode (ถ้ายังไม่มี skill: `/mflow:init`; E2E ใน Codex ต้อง trust โปรเจกต์และอนุมัติ hook ใน `/hooks` ก่อน) |
+| doctor บอกว่า AGENTS.md เกินที่ Codex อ่าน (`agents-size`) | ตั้งบรรทัด `project_doc_max_bytes = …` ที่ doctor ให้มา ไว้ส่วนบนสุดของ `~/.codex/config.toml` ทุกเครื่องที่ใช้ Codex หรือย่อ AGENTS.md; แล้ว `/mflow:init` เพื่อเรียงหัวข้อกฎขึ้นก่อน |
 | doctor บอกว่า skill ของ Codex/OpenCode เก่ากว่า plugin | `/mflow:init` (เขียน `.agents/skills/mflow-*` ใหม่) |
 | ตอบตั๋ว hotspot ง่ายๆ หลายใบพร้อมกัน | `/mflow:hotspot <slug> TASK-12 a, TASK-13 b` |
 | พร้อมตอบตั๋ว `ask` หรือได้คำตอบจากคนที่ไปถามมาแล้ว | `/mflow:hotspot <slug> <TASK-ID> <คำตอบ>` |
@@ -1025,10 +1026,11 @@ briefing ของ session ถัดไป (เป็นส่วนแยก �
 
 > **stack ตรงกับ template:** ถ้าเลือก profile `mvc-htmx` หรือ `react-vite` `/mflow:discuss tech-stack` จะแสดงทุกข้อของแพ็ก `foundation` เป็นตารางแยกตามหมวดในแชตก่อนเขียนไฟล์ แล้วถาม a) ใช้ทั้งหมด b) ใช้ยกเว้นข้อที่บอก c) ไม่ใช้ template
 
-## 8. ข้อควรระวังที่ทราบแล้ว (0.74.1)
+## 8. ข้อควรระวังที่ทราบแล้ว (0.74.2)
 
 | เรื่อง | ทำอย่างไรตอนนี้ |
 |---|---|
+| AGENTS.md กับ Codex (0.74.2) | Codex อ่าน AGENTS.md ของโปรเจกต์แค่ 32,768 byte แรก (ตัวอักษรไทยหนึ่งตัว = 3 byte) ส่วนที่เหลือไม่ถูกอ่านและไม่มีคำเตือนให้เห็นชัด `/mflow:help check setup` บอกขนาดและหัวข้อที่หายในข้อ `agents-size`; แก้โดยตั้ง `project_doc_max_bytes` ที่ส่วนบนสุดของ `~/.codex/config.toml` ในทุกเครื่องที่ใช้ Codex (ค่านี้อยู่ต่อเครื่อง ไม่ได้อยู่ใน repo) หรือย้ายข้อความยาวออกไปไว้ในเอกสารที่ AGENTS.md ชี้ไป; โปรเจกต์เดิมรัน `/mflow:init` หนึ่งรอบเพื่อย้ายหัวข้อกฎขึ้นก่อนตาราง |
 | หน้าจัดการเมนูในแพ็ก shell (0.74) | โปรเจกต์ที่อนุมัติ `web-shell` ไปแล้วคงแพ็กรุ่น 1 ถ้าต้องการหน้าจัดการเมนูให้ขอเป็น OpenSpec change ("เพิ่มหน้าจัดการเมนูตามแพ็ก shell รุ่น 2") โปรเจกต์ใหม่ได้ตอน `/mflow:discuss web-shell`; รายการและกลุ่มใน `MenuDefinition` ต้องมี key ที่ไม่เปลี่ยน เพราะค่าที่เก็บอ้างด้วย key |
 | Bot ของ Orca (0.62) | Bot ใน Orca สร้างจาก CLI ไม่ได้ ต้องกด + New bot เอง; automation ของ Bot รันในโฟลเดอร์ของ Bot ซึ่งไม่มี mflow จึงแค่สั่ง automation ของโปรเจกต์ (`dispatch`); fix และ E2E ผ่าน bot ยังไม่ได้ลองจริง; usage ของ Claude อ่านได้เมื่อเติม `claude-snapshot` ใน statusline ส่วน antigravity นับจำนวนงานแทน; ถ้าเปลี่ยนชื่อคำสั่งใน `bots.mjs` ต้องรัน `plan`/`apply` ใหม่ ไม่อย่างนั้น automation ที่มีอยู่พังเงียบ; process ที่ job ทิ้งไว้ใน worktree ของ batch `cleanup` ปิดให้เมื่อ project ไม่มี job รัน (0.67.7) ถ้าเปิด server เองใน worktree ของ batch ระหว่างไม่มี job มันจะถูกปิดในรอบถัดไป; งานที่ล้มไม่เริ่มงานชนิดเดิมซ้ำทันที รอรอบถัดไป (0.67.8); บน Windows mflow ตั้ง `core.longpaths true` ใน repo ก่อนสร้าง worktree ของ batch (0.67.8) |
 | Batch ที่ fix แก้โค้ด (0.67.5) | sync bot merge ให้เฉพาะ batch ที่ทุก job ผ่านและแก้แค่ `docs/reviews/**`; batch ที่มี job failed (แม้รอบหลังจะผ่านแล้ว) หรือมี fix แก้โค้ด ผู้ใช้ต้อง merge PR เอง; `bots.mjs status` (และบอท `mflow-status`) บอกเรื่องนี้ใน `needsYou` เมื่อทุก job จบ และนับ failed ที่รอบหลังผ่านแล้วเป็น `failedThenPassed`; หลังผู้ใช้ merge เอง precheck ของ sync จะ fast-forward `main` ในเครื่องให้ภายในรอบถัดไป (0.67.6) แต่ถ้า checkout ไม่อยู่บน `main` หรือมีไฟล์ค้าง ต้อง pull เอง |

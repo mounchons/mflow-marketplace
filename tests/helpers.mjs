@@ -63,9 +63,11 @@ export function runAsync(p, script, args = [], { cwd, env = {} } = {}) {
 }
 
 // GIT_CEILING_DIRECTORIES stops git from finding a repository above the test project, such as a home
-// folder kept in git, whose ignore rules would leak into the test.
+// folder kept in git, whose ignore rules would leak into the test. CODEX_HOME points at a folder that does
+// not exist, so doctor reads Codex's defaults and not the settings of the machine the tests run on.
 const scriptEnv = (p, env) => ({
-  ...process.env, CLAUDE_PROJECT_DIR: p.root, TEMP: p.temp, TMP: p.temp, TMPDIR: p.temp, GIT_CEILING_DIRECTORIES: p.base, ...env,
+  ...process.env, CLAUDE_PROJECT_DIR: p.root, TEMP: p.temp, TMP: p.temp, TMPDIR: p.temp, GIT_CEILING_DIRECTORIES: p.base,
+  CODEX_HOME: path.join(p.base, "codex-home"), ...env,
 });
 
 function result(status, stdout, stderr) {

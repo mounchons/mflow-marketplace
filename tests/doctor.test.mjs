@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, test } from "node:test";
-import { git, hasGit, project, run } from "./helpers.mjs";
+import { git, hasGit, project, run, SCRIPTS } from "./helpers.mjs";
 
 let p;
 afterEach(() => p?.cleanup());
@@ -221,4 +221,70 @@ test("a tracked text version of an ignored source is a warn with the git rm fix"
   git(p, "check-ignore", "-q", "--", leakedCache);
   assert.equal(doctor()["source-cache"], undefined);
   assert.deepEqual(run(p, "source-index.mjs", ["untrack-ignored"]).json.untracked, []);
+});
+
+// 2026-12-06, codex-cli 0.174.0: Codex held BanchiDesk's AGENTS.md (43,326 bytes) only up to the middle of
+// `## Session ritual`, and never read the sections written for it; three of four projects were over the limit.
+const padded = (bytes) => {
+  const head = "# demo\n\n## Stack\nProfile: mvc-htmx\n\n## Rules of this project\n";
+  const tail = "\n## Boundaries\n- Edit Backlog.md files only through the backlog CLI.\n";
+  const line = "- กฎข้อหนึ่งของโปรเจกต์นี้ที่ยาวพอสมควร\n"; // Thai: 3 bytes a letter, counted as bytes
+  const room = bytes - Buffer.byteLength(head) - Buffer.byteLength(tail);
+  const body = line.repeat(Math.floor(room / Buffer.byteLength(line)));
+  return head + body + "x".repeat(room - Buffer.byteLength(body)) + tail;
+};
+
+test("an AGENTS.md past the 32,768 bytes Codex loads is a warn that names the sections Codex never reads", () => {
+  initialised();
+  assert.equal(doctor()["agents-size"].status, "ok", "the template itself fits");
+  p.write("AGENTS.md", padded(40_000));
+  assert.equal(fs.statSync(p.file("AGENTS.md")).size, 40_000);
+  const c = doctor()["agents-size"];
+  assert.equal(c.status, "warn");
+  assert.match(c.detail, /40,000 bytes and Codex loads only the first 32,768/);
+  assert.match(c.detail, /stops inside `## Rules of this project` and never reads `## Boundaries`/);
+  assert.match(c.fix, /project_doc_max_bytes = 65536/);
+  assert.match(c.fix, /config\.toml/);
+});
+
+test("the limit is this machine's project_doc_max_bytes, read only from the top of Codex's config.toml", () => {
+  initialised();
+  p.write("AGENTS.md", padded(40_000));
+  const home = path.join(p.base, "codex");
+  fs.mkdirSync(home);
+  const env = { CODEX_HOME: home };
+  // Inside a table the line is another setting: Codex's default still holds.
+  fs.writeFileSync(path.join(home, "config.toml"), 'model = "x"\n\n[desktop]\nproject_doc_max_bytes = 131072\n');
+  assert.equal(doctor(env)["agents-size"].status, "warn");
+  fs.writeFileSync(path.join(home, "config.toml"), 'model = "x"\r\nproject_doc_max_bytes = 131_072\r\n\r\n[desktop]\r\n');
+  const raised = doctor(env)["agents-size"];
+  assert.equal(raised.status, "info", "whole here, cut on a machine with the default");
+  assert.match(raised.detail, /loads it whole here \(project_doc_max_bytes = 131072/);
+  assert.match(raised.detail, /default of 32,768 on another machine it stops inside `## Rules of this project`/);
+  // A limit set lower than the file is the one that cuts.
+  fs.writeFileSync(path.join(home, "config.toml"), "project_doc_max_bytes = 20000\n");
+  assert.match(doctor(env)["agents-size"].detail, /only the first 20,000/);
+});
+
+test("an AGENTS.md within a tenth of the limit is an info, before anything is cut", () => {
+  initialised();
+  p.write("AGENTS.md", padded(31_000));
+  const c = doctor()["agents-size"];
+  assert.equal(c.status, "info");
+  assert.match(c.detail, /31,000 bytes, 1,768 short of what Codex loads/);
+});
+
+test("the AGENTS.md template leaves half of Codex's limit to the project, and its tables come after its rules", () => {
+  const template = fs.readFileSync(path.join(SCRIPTS, "..", "templates", "AGENTS.md"), "utf8").replace(/\r\n/g, "\n");
+  assert.ok(Buffer.byteLength(template) < 18_500, `the template is ${Buffer.byteLength(template)} bytes: move text out before adding to it`);
+  const heads = template.split("\n").filter((l) => l.startsWith("## ")).map((l) => l.slice(3));
+  const at = (name) => {
+    const i = heads.indexOf(name);
+    assert.ok(i >= 0, `no ## ${name}`);
+    return i;
+  };
+  for (const rules of ["Who decides", "Commands", "Session ritual", "Working as a tool other than Claude Code", "Boundaries", "Definition of done", "Conventions"]) {
+    assert.ok(at(rules) < at("Branches and worktrees"), `## ${rules} comes before the long ## Branches and worktrees`);
+  }
+  assert.deepEqual(heads.slice(-2), ["Architecture", "Domain vocabulary"], "the tables a project fills are the last to load");
 });

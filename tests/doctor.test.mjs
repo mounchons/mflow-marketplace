@@ -274,7 +274,7 @@ test("an AGENTS.md within a tenth of the limit is an info, before anything is cu
   assert.match(c.detail, /31,000 bytes, 1,768 short of what Codex loads/);
 });
 
-test("the AGENTS.md template leaves half of Codex's limit to the project, and its tables come after its rules", () => {
+test("the AGENTS.md template stays under 18,500 of the 32,768 bytes Codex loads, and its tables come after its rules", () => {
   const template = fs.readFileSync(path.join(SCRIPTS, "..", "templates", "AGENTS.md"), "utf8").replace(/\r\n/g, "\n");
   assert.ok(Buffer.byteLength(template) < 18_500, `the template is ${Buffer.byteLength(template)} bytes: move text out before adding to it`);
   const heads = template.split("\n").filter((l) => l.startsWith("## ")).map((l) => l.slice(3));

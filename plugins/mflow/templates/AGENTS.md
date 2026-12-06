@@ -4,7 +4,8 @@
      letter) and never reads the rest; `/mflow:help check setup` names the sections it would lose (`agents-size`).
      The order is on purpose: rules first, the reference tables (`## Architecture`, `## Domain vocabulary`) last,
      so a file that grows past the limit loses a table, not a rule. A section of rules the project adds goes
-     before `## Branches and worktrees`; long reference material goes into a document this file points to.
+     between `## Conventions` and `## Branches and worktrees`; long reference material goes into a document
+     this file points to.
      One fact, one home: point, don't copy. Add a rule here the SECOND time you correct an agent about the same thing. -->
 
 ## Purpose

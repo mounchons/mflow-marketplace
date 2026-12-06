@@ -142,7 +142,7 @@ A `Dialog` with a title, a sentence stating exactly what will happen ("ยกเ
 
 ## Toast
 
-Success, error, info. Server sets it through an `HX-Trigger` response header (`showToast`), so any action can raise one without page-specific script. Toasts stack in the bottom right, at most 380 px wide. **Narrow:** never wider than the window minus 32 px.
+Success, error, info. Server sets it through an `HX-Trigger` response header (`showToast`), so any action can raise one without page-specific script. Toasts stack in the top right, under the top bar, at most 380 px wide (the user's rule, confirmed 2026-12-06). **Narrow:** never wider than the window minus 32 px.
 
 ## Button
 

@@ -306,19 +306,23 @@ A list SHALL have no export unless the import-export topic gives it one. A list 
 - **THEN** the file holds every row of that filter, in the order shown
 
 ### Requirement: Pick one record from a long list
-A choice among a fixed list of at most {shell.select_max} options SHALL be a select. A choice of one record from a list that grows with the data SHALL be a picker field, which SHALL show the picked record's name or its empty text, a Choose button and, while a record is picked, a Clear button. Choose SHALL open a dialog that searches and pages the list on the server, {shell.picker_page_size} rows a page, where one record is picked at a time; the dialog SHALL open with the field's record picked and keep the pick across searches and pages. Confirm SHALL put the record in the field; Cancel or Esc SHALL leave the field as it was. A disabled field SHALL offer neither button. A form or a filter panel SHALL read the picked record's key. (SHELL-D14)
+A choice among a fixed list of at most {shell.select_max} options, the empty choice not counted, SHALL be a plain select. A choice among more options, or from a list that grows with the data, SHALL be a dropdown list with a search box, in forms and filter panels alike. The closed field SHALL show the picked record's name or its empty text and, while a record is picked and the field is not required, a Clear button. Opening it SHALL show the list with the picked record marked; typing SHALL narrow the list by code or name and SHALL never become the value. Picking a record SHALL put it in the field and close the list; Esc or a click outside SHALL leave the field as it was. A list that grows with the data SHALL be searched and read on the server, {shell.picker_page_size} rows at a time, within the user's data scope. A search that finds nothing SHALL say so, and a read that fails SHALL show the message with Retry in the list. A disabled field SHALL not open. A form or a filter panel SHALL read the picked record's key, and the server SHALL refuse a key the user may not pick. (SHELL-D14)
+
+#### Scenario: Ten options and eleven
+- **WHEN** a form has a type field with 10 fixed options and a province field with 77
+- **THEN** the type field is a plain select, and the province field opens a list with a search box
 
 #### Scenario: Pick a record
-- **WHEN** the user opens the field, searches, picks one record, picks a second and confirms
-- **THEN** only the second record is in the field, with the Clear button
+- **WHEN** the user opens the customer field, types part of a name and picks a record
+- **THEN** the list closes, and the field shows that record with the Clear button
 
-#### Scenario: Cancel leaves the field
-- **WHEN** a field holding a record opens its dialog, another record is picked, and Cancel is pressed
-- **THEN** the field still holds the first record
+#### Scenario: Esc leaves the field
+- **WHEN** a field holding a record inside a dialog is opened, another name is typed, and Esc is pressed
+- **THEN** the list closes, the dialog stays open, and the field still holds the first record
 
 #### Scenario: A list of twenty thousand
 - **WHEN** the list holds 20,000 customers
-- **THEN** the dialog asks the server for one page at a time and never loads the whole list
+- **THEN** the field asks the server for one page at a time and never loads the whole list
 
 ### Requirement: History table of a detail page
 The detail page of a record that changes SHALL end with a History section holding a DataTable of the record's Activity Log entries, newest first, with the columns When (date and time), By (the actor's name, or System), Action (the action's label), Status (Before → After for an entry that changed it, the one status for the entry that created the record, "—" otherwise) and Note ("—" when empty). It SHALL read one page at a time from the server, with the page size from {shell.page_sizes}, and SHALL offer no other sort and no column search. "No history yet" SHALL show only when the server answers no entry; a read that fails SHALL show the server's message with Retry. After a command on the page changes the record, the table SHALL read its first page again. (SHELL-D15)

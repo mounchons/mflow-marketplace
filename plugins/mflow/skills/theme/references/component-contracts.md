@@ -62,9 +62,9 @@ The most important component; most back-office screens are a DataTable plus a Fi
 
 ## FormField
 
-- **Input:** `asp-for` model expression, label (Thai), type (text, number, money, date (the kit `DatePicker`), select, multiselect, textarea, checkbox, switch, file), placeholder, help text, required, disabled, options (for selects).
+- **Input:** `asp-for` model expression, label (Thai), type (text, number, money, date (the kit `DatePicker`), select, multiselect, textarea, checkbox, switch, file), placeholder, help text, required, disabled, options (for selects) or the endpoint that searches them.
 - **States:** default, focus, disabled, read-only, invalid with message (from model validation), required marker.
-- **Rules:** label always visible (no placeholder-as-label); money and number inputs right-aligned; type `date` is the kit `DatePicker` everywhere, never the browser's `<input type="date">`.
+- **Rules:** label always visible (no placeholder-as-label); money and number inputs right-aligned; type `date` is the kit `DatePicker` everywhere, never the browser's `<input type="date">`; a choice among more than 10 options, or from a list that grows with the data, is the kit `SearchSelect`.
 - **Narrow:** a form on a page lays its fields in the kit's page grid, which becomes one column at the narrowest content step. There, the form's action buttons stretch to full width. A form in a `Dialog` or `SidePanel` uses the form grid below.
 
 ### Form grid
@@ -75,6 +75,23 @@ How the fields of every create and edit form in a `Dialog` or `SidePanel` sit. T
 - **Side by side:** fields used together, such as from and to, code and type, user name and email, amount and unit. A pair is never split over two rows; when the field before it would leave half a row, that field takes the whole row.
 - **Three to a row** (`.app-form-grid-3`): only short amounts or numbers read together, in an `lg` Dialog.
 - **Sections:** more than about 8 fields are grouped by subject, each group under a short heading. Checkboxes and switches come last in their section.
+
+## SearchSelect
+
+The dropdown list with a search box, for choosing from a long list. Screens use it only through `FormField` type `select` or `multiselect`, in forms, in `FilterPanel` and in the header search row alike. It is not `Dropdown`, which is a menu of actions.
+
+- **When:** a `select` or `multiselect` with more than 10 options (the empty choice, such as "ทั้งหมด", is not counted), and every list that grows with the data (customers, products, users), however short it is today, so the field does not change its form on the day the eleventh record is added. A fixed list of 10 or fewer (a status, a type) stays a plain select. `FormField` makes the choice from the options it gets; a screen never does.
+- **Pick only:** what is typed searches the list and is never the value. No `<datalist>`, and no text box that suggests values, stands in for it.
+- **Closed:** looks like the kit's select: the picked label or the empty text, the arrow, and × to clear when the field is not required. A multiselect shows the first label and "+N".
+- **Open:** a click, Enter, Space or ↓ opens a list under the field (above it when there is no room), as wide as the field or wider, with the search box on top, focused and empty, and the picked option marked and in view. The list scrolls inside itself, about 8 rows tall.
+- **Search:** matches any part of the label, and of the code when options have one, ignoring upper and lower case. Nothing found says "ไม่พบ “<คำค้น>”".
+- **Where the options come from:** a fixed list is in the page and is searched there. A list that grows with the data is read from the server one page at a time (20 rows, the next page on scrolling, 300 ms after the last key), never whole. Its endpoint checks the permission of the screen that uses it and the user's data scope, and an answer to an older search is dropped. The list shows a `Loading` line while it waits, and a failed read shows the message with "ลองใหม่" inside the list.
+- **The picked value:** the field arrives with its label, so nothing is searched to show it. A picked record that is no longer offered (closed, cancelled) still shows its name.
+- **Keyboard and screen readers:** ↑ and ↓ move, Enter picks, Tab closes and goes on to the next field. Esc closes the list only, never the `Dialog` around it, and leaves the value as it was. A pick closes the list and returns focus to the field; in a multiselect the list stays open and each option has a checkbox. The closed field is a button named by the label and the value (`aria-haspopup="listbox"`, `aria-expanded`); the search box is a `combobox` that points at the active option (`aria-activedescendant`) of a `listbox`.
+- **Value:** a real `<select>` stays in the form, visually hidden (not `display: none`), out of the tab order and `aria-hidden`. It holds the key, so binding, the form's reset and jQuery Validate work as for any select; a server list puts only the picked options in it. The kit follows its `change` and `reset`, and hands the focus of an invalid field to the visible button. The server checks that the key is one the user may pick.
+- **States:** empty, picked, open, nothing found, loading, read failed, invalid, disabled, read-only. The style guide shows each, a select of 10 options beside one of 11, and a server list inside a `Dialog`.
+- **Narrow:** the list stays inside the window, and its rows are at least `--app-touch-target` tall.
+- **Per profile:** in `mvc-htmx`, the `FormField` partial renders the `<select>` and a small kit script adds the rest, on load and after every HTMX swap (`htmx.onLoad`); inside a `Dialog` or `SidePanel` the list is placed in that element, so the focus trap lets it be typed in, and is not cut off by its scrolling body. In `react-vite`, a `SearchSelect` component. In the static preview, `shell.js`. The look is in [assets/form.css](../assets/form.css).
 
 ## DatePicker
 

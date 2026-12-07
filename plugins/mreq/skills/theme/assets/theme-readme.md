@@ -21,7 +21,7 @@ kit นี้เป็นหน้า HTML, CSS และ JavaScript ธรร�
 |---|---|
 | `tokens.css` | สี ฟอนต์ ขนาด ระยะ และขนาดโครงหน้าทุกค่า |
 | `app.css` | สไตล์ของ component และโครงหน้า อ่านค่าจาก token เท่านั้น |
-| `shell.js` | โครงหน้าแต่ละชนิดแอป, Toast, Dialog, SidePanel, QuickView, Dropdown, Tabs, Tooltip, การซ่อนตามสิทธิ์, ตัวสลับผู้ใช้, StatusBadge และชุด icon |
+| `shell.js` | โครงหน้าแต่ละชนิดแอป, Toast, Dialog, SidePanel, QuickView, Dropdown, SearchSelect, Tabs, Tooltip, การซ่อนตามสิทธิ์, ตัวสลับผู้ใช้, StatusBadge และชุด icon |
 | `datatable.js` | DataTable บนข้อมูลตัวอย่าง (แบ่งหน้าใน browser เพื่อแสดงพฤติกรรม ของจริงแบ่งที่ server) |
 | `datepicker.js` | DatePicker และ DateRangeField พร้อมรูปแบบวันที่และตัวแปลงข้อความเป็นวันที่ |
 | `index.html` | style guide: การตัดสินใจของ theme, โครงหน้าและเมนู, ทุก component ในทุกสถานะ |

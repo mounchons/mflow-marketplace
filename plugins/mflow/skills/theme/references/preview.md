@@ -21,7 +21,7 @@ Use it when the app is not scaffolded yet, when the stack is `custom`, or when t
 | `tokens.css` | every color, font, radius, space and layout size, from [../assets/tokens.css](../assets/tokens.css) | copied unchanged to the Tokens file of `## Stack` |
 | `app.css` | component and shell styles that read tokens only, with the breakpoints of [responsive.md](responsive.md) §2 | copied unchanged next to the tokens |
 | `assets/` | logo and images | copied unchanged |
-| `shell.js` | `AppShell` behaviour (three sidebar states, ☰, drawer, remembered choice), `Toast`, `Dialog`, `SidePanel`, `QuickView`, `Dropdown`, `Tabs`, `Tooltip`, permission gates, `StatusBadge` dictionary and the icon sets | a behaviour spec: rebuilt per profile to the contracts |
+| `shell.js` | `AppShell` behaviour (three sidebar states, ☰, drawer, remembered choice), `Toast`, `Dialog`, `SidePanel`, `QuickView`, `Dropdown`, `SearchSelect`, `Tabs`, `Tooltip`, permission gates, `StatusBadge` dictionary and the icon sets | a behaviour spec: rebuilt per profile to the contracts |
 | `datatable.js` | `DataTable` on sample rows: sort, header search on the columns marked searchable, the icon column, the pager, URL state, every state | a behaviour spec only. It pages in the browser; the stack's DataTable pages on the server, as its contract says |
 | `datepicker.js` | `DatePicker` and `DateRangeField` with the date format config and the parser | a behaviour spec: rebuilt per profile, and its parser table becomes the stack's unit test |
 | `index.html` | the style guide of theme step 5, with the same two opening sections | rebuilt as the stack's style guide, then compared with it |

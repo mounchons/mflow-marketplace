@@ -280,7 +280,7 @@ test("OpenSpec proposals start from a filled pack", () => {
 test("the shell pack holds the Menu settings page: decisions, values, requirements, table, screen and the kit's lines", () => {
   const packs = path.join(SCRIPTS, "..", "packs", "shell");
   const read = (f) => fs.readFileSync(path.join(packs, f), "utf8").replace(/\r\n/g, "\n");
-  assert.match(read("pack.md"), /^version: 2$/m);
+  assert.match(read("pack.md"), /^version: 3$/m);
   const decisions = read("decisions.md");
   for (const id of ["SHELL-D26", "SHELL-D27", "SHELL-D28"]) assert.match(decisions, new RegExp(`^### ${id}: `, "m"), id);
   assert.match(decisions, /ย้ายรายการไปกลุ่มอื่น/);
@@ -296,4 +296,16 @@ test("the shell pack holds the Menu settings page: decisions, values, requiremen
   assert.match(kit, /\*\*Menu settings:\*\* when the project has the shell pack's Menu settings \(SHELL-D26\)/);
   const check = run(project(), "packs.mjs", ["check", "shell"]);
   assert.equal(check.status, 0, check.stdout + check.stderr);
+});
+
+// 0.76.0, the user's word 2026-12-07: more than 10 options is a dropdown list that can be searched.
+test("more than 10 options is a searchable dropdown list, in the shell pack and in both kits", () => {
+  const plugins = path.join(SCRIPTS, "..", "..");
+  const read = (f) => fs.readFileSync(path.join(plugins, f), "utf8");
+  assert.match(read("mflow/packs/shell/params.md"), /`shell\.select_max` \| 10 \|/);
+  assert.match(read("mflow/packs/shell/requirements.md"), /SHALL be a dropdown list with a search box/);
+  for (const kit of ["mflow", "mreq"]) {
+    assert.match(read(`${kit}/skills/theme/references/component-contracts.md`), /^## SearchSelect\r?$/m, kit);
+    assert.match(read(`${kit}/skills/theme/assets/ui-rule.md`), /more than 10 options.*`SearchSelect`/, kit);
+  }
 });

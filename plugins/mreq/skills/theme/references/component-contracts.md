@@ -2,7 +2,7 @@
 
 Each component is built once and reused everywhere. A contract says what the component takes, which states it must show, and how it behaves. How it looks (colors, type, shape, the icon library) is the kit's visual direction, decided in [visual-direction.md](visual-direction.md) and held in `tokens.css` and `app.css`; no contract fixes it. How the kit behaves at each width, and which sizes it is checked at, is in [responsive.md](responsive.md); the "Narrow" lines below are each component's part of it.
 
-**Where they live.** The kit is static: plain HTML pages, `app.css` for every component's look and layout, and three scripts for behaviour: `shell.js` (the shells, the current user and `kit.can`, the menu definition, `Dialog`, `SidePanel`, `QuickView`, `Toast`, `ConfirmDialog`, `Dropdown`, `Tabs`, `Tooltip`, `StatusBadge` and the icon sets), `datatable.js` (`DataTable`, `FilterPanel`) and `datepicker.js` (`DatePicker`, `DateRangeField`, the date format). Bootstrap 5.3 from a CDN is the CSS and script base, colored by the token bridge in `tokens.css`. Pages use the components through markup and `data-*` attributes the scripts read; no page carries a script or style of its own.
+**Where they live.** The kit is static: plain HTML pages, `app.css` for every component's look and layout, and three scripts for behaviour: `shell.js` (the shells, the current user and `kit.can`, the menu definition, `Dialog`, `SidePanel`, `QuickView`, `Toast`, `ConfirmDialog`, `Dropdown`, `SearchSelect`, `Tabs`, `Tooltip`, `StatusBadge` and the icon sets), `datatable.js` (`DataTable`, `FilterPanel`) and `datepicker.js` (`DatePicker`, `DateRangeField`, the date format). Bootstrap 5.3 from a CDN is the CSS and script base, colored by the token bridge in `tokens.css`. Pages use the components through markup and `data-*` attributes the scripts read; no page carries a script or style of its own.
 
 **A behaviour spec for the real app.** Whoever builds the real app rebuilds each contract in its own stack. Where a behaviour serves data (paging, filtering, data scope, permission checks, quick-view content), the kit shows it on sample rows in the browser, and the real app does it on the server. Those lines are marked **Real app:**.
 
@@ -81,8 +81,23 @@ The most important component; most back-office screens are a DataTable plus a Fi
 
 - **Input:** name, label (Thai), type (text, number, money, date (the kit `DatePicker`), select, multiselect, textarea, checkbox, switch, file), placeholder, help text, required, disabled, options (for selects).
 - **States:** default, focus, disabled, read-only, invalid with message, required marker. **Real app:** the server validates again; the browser's checks are a convenience, never the guard.
-- **Rules:** label always visible (no placeholder-as-label); money and number inputs right-aligned; type `date` is the kit `DatePicker` everywhere, never the browser's `<input type="date">`.
+- **Rules:** label always visible (no placeholder-as-label); money and number inputs right-aligned; type `date` is the kit `DatePicker` everywhere, never the browser's `<input type="date">`; a choice among more than 10 options, or from a list that grows with the data, is the kit `SearchSelect`.
 - **Narrow:** a form lays its fields in the kit's form grid, which becomes one column at the narrowest content step. There, the form's action buttons stretch to full width.
+
+## SearchSelect
+
+The dropdown list with a search box, for choosing from a long list. Pages use it only through `FormField` type `select` or `multiselect`, in forms and in `FilterPanel` alike. It is not `Dropdown`, which is a menu of actions.
+
+- **When:** a `select` or `multiselect` with more than 10 options (the empty choice, such as "ทั้งหมด", is not counted), and every list that grows with the data (customers, products, users), however short it is today, so the field does not change its form on the day the eleventh record is added. A fixed list of 10 or fewer (a status, a type) stays a plain select. `FormField` makes the choice from the options it gets; a page never does.
+- **Pick only:** what is typed searches the list and is never the value. No `<datalist>`, and no text box that suggests values, stands in for it.
+- **Closed:** looks like the kit's select: the picked label or the empty text, the arrow, and × to clear when the field is not required. A multiselect shows the first label and "+N".
+- **Open:** a click, Enter, Space or ↓ opens a list under the field (above it when there is no room), as wide as the field or wider, with the search box on top, focused and empty, and the picked option marked and in view. The list scrolls inside itself, about 8 rows tall.
+- **Search:** matches any part of the label, and of the code when options have one, ignoring upper and lower case. Nothing found says "ไม่พบ “<คำค้น>”".
+- **Keyboard and screen readers:** ↑ and ↓ move, Enter picks, Tab closes and goes on to the next field. Esc closes the list only, never the `Dialog` around it, and leaves the value as it was. A pick closes the list and returns focus to the field; in a multiselect the list stays open and each option has a checkbox. The closed field is a button named by the label and the value (`aria-haspopup="listbox"`, `aria-expanded`); the search box is a `combobox` that points at the active option (`aria-activedescendant`) of a `listbox`.
+- **Value:** the real `<select>` stays in the form, visually hidden, out of the tab order and `aria-hidden`, and holds the key; the kit follows its `change` and `reset`.
+- **In the kit:** `shell.js` turns every such select into a SearchSelect on load, and again whenever a `Dialog` or `SidePanel` fills its body, with the list placed inside that element. It searches the sample options in the browser. **Real app:** a list that grows with the data is searched and read on the server one page at a time, within the user's data scope, never loaded whole.
+- **States:** empty, picked, open, nothing found, invalid, disabled, read-only. The style guide shows each, and a select of 10 options beside one of 11.
+- **Narrow:** the list stays inside the window, and its rows are at least `--app-touch-target` tall.
 
 ## DatePicker
 

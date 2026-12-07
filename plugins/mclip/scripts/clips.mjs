@@ -905,6 +905,14 @@ button:disabled{opacity:.5;cursor:wait}.msg{font-size:13px;color:var(--muted)}
 .ins{font:500 13px/1.6 var(--head);border:1px dashed #b8c3d4;background:var(--sheet);color:var(--muted);border-radius:999px;padding:1px 14px;cursor:pointer}
 .ins:hover{border:1px solid var(--blue);color:var(--blue-ink)}
 .live-btn.del{background:var(--sheet);color:var(--red);border-color:#f2b5b5}.live-btn.del.sure{background:var(--red);color:#fff;border-color:var(--red)}
+.pick{position:relative;display:inline-block;max-width:100%}.pick[hidden]{display:none}dialog.form .pick{display:block;margin-top:4px}
+.pick>select.covered{position:absolute;inset:auto 0 0 0;width:100%;height:1px;min-height:0;padding:0;border:0;margin:0;opacity:0;pointer-events:none}
+.pick>button{font:14px/1.5 var(--body);padding:3px 26px 3px 8px;border-radius:7px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);max-width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;position:relative}
+.pick>button::after{content:"▾";position:absolute;right:9px;color:var(--muted)}dialog.form .pick>button{width:100%;font-size:16px;padding:8px 28px 8px 10px;border-radius:8px}
+.pick-list{position:fixed;z-index:9;width:max-content;max-width:min(420px,92vw);padding:6px;background:var(--sheet);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px #1c274026}
+.pick-list[hidden]{display:none}.pick-list input.pick-q{display:block;width:100%;margin:0;font:14px/1.5 var(--body);padding:5px 9px;border:1px solid var(--line);border-radius:7px}
+.pick-list ul{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow-y:auto}.pick-list li{padding:5px 9px;border-radius:6px;font:14px/1.5 var(--body);color:var(--ink);cursor:pointer}
+.pick-list li[aria-selected=true]{font-weight:600;color:var(--blue-ink)}.pick-list li.on,.pick-list li:hover{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}.pick-list p{margin:8px 9px;font-size:14px;color:var(--muted)}
 dialog.form label{display:block;margin:10px 0 0;font:500 14px/1.5 var(--head);color:var(--muted)}
 dialog.form input:not([type=checkbox]),dialog.form select,dialog.form textarea{display:block;width:100%;margin-top:4px;font:16px/1.6 var(--body);color:var(--ink);padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--sheet);min-height:0}
 dialog.form label.check{display:flex;gap:8px;align-items:center;color:var(--ink)}
@@ -1076,9 +1084,78 @@ code{font-size:.9em}
       if (!b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = "กดอีกครั้งเพื่อลบ"; setTimeout(() => { b.classList.remove("sure"); b.textContent = "ลบขั้นนี้"; }, 4000); return; }
       post("/api/step-remove", { id: b.dataset.id, step: +b.dataset.step }, null, b);
     });
+    // more than 10 options: a dropdown list with a search box over the real select, which keeps the value. 10 or fewer,
+    // the empty choice not counted: the plain select. refresh() after the options or the value are set by script.
+    const searchable = (sel, name) => {
+      const box = document.createElement("span"), btn = document.createElement("button"), list = document.createElement("div");
+      const q = document.createElement("input"), ul = document.createElement("ul"), none = document.createElement("p");
+      const id = "pick-" + name.replace(/\s/g, "") + "-list";
+      let on = -1;
+      box.className = "pick"; btn.type = "button"; btn.setAttribute("aria-haspopup", "listbox");
+      list.className = "pick-list"; list.hidden = true; q.className = "pick-q"; q.type = "text"; q.autocomplete = "off"; q.placeholder = "พิมพ์เพื่อค้นหา";
+      q.setAttribute("role", "combobox"); q.setAttribute("aria-label", "ค้นหา" + name); q.setAttribute("aria-controls", id); q.setAttribute("aria-expanded", "true"); q.setAttribute("aria-autocomplete", "list");
+      ul.id = id; ul.setAttribute("role", "listbox"); ul.setAttribute("aria-label", name); none.setAttribute("role", "status");
+      sel.before(box); list.append(q, ul, none); box.append(sel, btn, list);
+      const long = () => [...sel.options].filter((o) => o.value).length > 10;
+      const close = (focus) => { list.hidden = true; btn.setAttribute("aria-expanded", "false"); if (focus) btn.focus(); };
+      const refresh = () => {
+        const l = long(), o = sel.selectedOptions[0];
+        sel.classList.toggle("covered", l); sel.tabIndex = l ? -1 : 0;
+        if (l) sel.setAttribute("aria-hidden", "true"); else sel.removeAttribute("aria-hidden");
+        btn.hidden = !l; btn.textContent = o ? o.textContent : "เลือก"; btn.setAttribute("aria-label", name + ": " + btn.textContent); box.hidden = sel.hidden; close();
+      };
+      const mark = (i) => {
+        const items = [...ul.children]; on = items.length ? Math.max(0, Math.min(i, items.length - 1)) : -1;
+        items.forEach((li, n) => li.classList.toggle("on", n === on));
+        if (on < 0) q.removeAttribute("aria-activedescendant"); else { q.setAttribute("aria-activedescendant", items[on].id); items[on].scrollIntoView({ block: "nearest" }); }
+      };
+      const pick = (li) => { sel.selectedIndex = +li.dataset.i; sel.dispatchEvent(new Event("change", { bubbles: true })); refresh(); btn.focus(); };
+      const draw = () => {
+        const words = q.value.trim().toLowerCase();
+        ul.replaceChildren(...[...sel.options].flatMap((o, i) => {
+          if (!o.textContent.toLowerCase().includes(words)) return [];
+          const li = document.createElement("li"); li.id = id + "-" + i; li.dataset.i = i; li.textContent = o.textContent;
+          li.setAttribute("role", "option"); li.setAttribute("aria-selected", String(i === sel.selectedIndex)); return [li];
+        }));
+        none.textContent = ul.children.length ? "" : "ไม่พบ “" + q.value.trim() + "”"; none.hidden = !!ul.children.length;
+        mark(words ? 0 : [...ul.children].findIndex((li) => li.getAttribute("aria-selected") === "true"));
+      };
+      btn.onclick = (e) => {
+        e.preventDefault(); if (!list.hidden) return close();
+        q.value = ""; list.hidden = false; btn.setAttribute("aria-expanded", "true"); draw();
+        // fixed, so the dialog's own scrolling does not cut the list off; above the field when there is no room under it
+        const r = btn.getBoundingClientRect(), up = innerHeight - r.bottom < 310 && r.top > innerHeight - r.bottom;
+        list.style.minWidth = r.width + "px"; list.style.left = Math.max(8, Math.min(r.left, innerWidth - list.offsetWidth - 8)) + "px";
+        list.style.top = up ? "auto" : r.bottom + 4 + "px"; list.style.bottom = up ? innerHeight - r.top + 4 + "px" : "auto";
+        ul.style.maxHeight = Math.max(90, Math.min(240, (up ? r.top : innerHeight - r.bottom) - 70)) + "px"; q.focus({ preventScroll: true }); mark(on);
+      };
+      btn.onkeydown = (e) => { if (e.key === "ArrowDown" && list.hidden) { e.preventDefault(); e.stopPropagation(); btn.click(); } };
+      q.oninput = draw;
+      // keys typed in the list stay in it: PageDown would turn the slide, and Esc would close the dialog around it
+      list.onkeydown = (e) => {
+        e.stopPropagation();
+        if (e.isComposing) return;
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); mark(on + (e.key === "ArrowDown" ? 1 : -1)); }
+        else if (e.key === "Enter") { e.preventDefault(); if (on >= 0) pick(ul.children[on]); }
+        else if (e.key === "Escape") { e.preventDefault(); close(true); }
+      };
+      // inside a <label> a click would go on to the label's field
+      list.onclick = (e) => { const li = e.target.closest("li"); if (e.target !== q) e.preventDefault(); if (li) pick(li); };
+      list.onmousedown = (e) => { if (e.target.closest("li")) e.preventDefault(); };
+      box.addEventListener("focusout", (e) => { if (!list.hidden && e.relatedTarget && !box.contains(e.relatedTarget)) close(); });
+      document.addEventListener("mousedown", (e) => { if (!list.hidden && !box.contains(e.target)) close(); });
+      document.addEventListener("scroll", (e) => { if (!list.hidden && !list.contains(e.target)) close(); }, true);
+      let wide = innerWidth;   // a phone's keyboard changes the height only: the list stays open
+      addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; close(); } });
+      sel.addEventListener("focus", () => { if (long()) btn.focus(); });   // a click on the label's words
+      sel.addEventListener("change", refresh); refresh();
+      return refresh;
+    };
     // a topic added to the contents; an overview's lesson is written with it, and the page opens it
     const tp = document.getElementById("topicBox"), tpKind = document.getElementById("tpKind"), tpAfter = document.getElementById("tpAfter");
-    const tpPlace = () => { tpAfter.value = tpKind.value === "overview" ? "" : (tpAfter.options[tpAfter.options.length - 1] || {}).value || "";
+    const tpAfterShow = searchable(tpAfter, "ตำแหน่งในสารบัญ");
+    if (document.getElementById("tpApp")) searchable(document.getElementById("tpApp"), "แอป");
+    const tpPlace = () => { tpAfter.value = tpKind.value === "overview" ? "" : (tpAfter.options[tpAfter.options.length - 1] || {}).value || ""; tpAfterShow();
       document.getElementById("tpSlug").placeholder = tpKind.value === "overview" ? "overview" : "เช่น approve-claim"; };
     tpKind.onchange = tpPlace;
     const addTopic = document.getElementById("addTopic");
@@ -1102,9 +1179,10 @@ code{font-size:.9em}
       const keyLine = vb.querySelector(".v-key"), out = vb.querySelector(".msg"), sample = vb.querySelector("audio");
       const style = vb.querySelector(".v-style"), styleRow = vb.querySelector(".v-style-row");
       const opt = (value, text) => { const o = document.createElement("option"); o.value = value; o.textContent = text; return o; };
+      const showVoices = searchable(sel, "เสียง");
       const fillVoices = async () => {
         const e = eng.value, info = M.engines[e] || {}, mine = e === vb.dataset.engine;
-        sel.replaceChildren(); sel.hidden = mod.hidden = e === "paradee"; out.textContent = "";
+        sel.replaceChildren(); sel.hidden = mod.hidden = e === "paradee"; out.textContent = ""; showVoices();
         mod.placeholder = info.model || ""; mod.value = mine ? vb.dataset.model : (info.model || "");
         styleRow.hidden = e !== "gemini"; style.value = mine ? vb.dataset.style : "";
         keyLine.textContent = info.key ? info.key + (M.keys[info.key] ? ": มีแล้ว" : ": ยังไม่มี — สร้างไฟล์ tools/TutorialRecorder/tts/keys.json เป็น {\\"" + info.key + "\\": \\"<key>\\"} (ไม่ถูก commit) แล้วโหลดหน้านี้ใหม่") : "";
@@ -1122,6 +1200,7 @@ code{font-size:.9em}
           if (![...sel.options].some((o) => o.value === vb.dataset.voice)) { const o = opt(vb.dataset.voice, vb.dataset.name || vb.dataset.voice); o.dataset.name = vb.dataset.name; sel.appendChild(o); }
           sel.value = vb.dataset.voice;
         }
+        showVoices();
       };
       eng.value = vb.dataset.engine; eng.onchange = fillVoices; fillVoices();
       const chosen = () => ({ engine: eng.value, id: sel.value, model: mod.value.trim(), name: (sel.selectedOptions[0] && sel.selectedOptions[0].dataset.name) || "",

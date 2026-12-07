@@ -42,7 +42,7 @@ Applies when the back end is ASP.NET Core: profiles `mvc-htmx` (MVC + Razor + HT
 | SHELL-D09 | Invariant culture + explicit pattern; a parser for typed dates | A unit test table: `th-TH` thread culture, near-midnight instants, พ.ศ. on and off, 31/02 refused |
 | SHELL-D10 | `decimal`, `Math.Round(value, n, MidpointRounding.AwayFromZero)` where the document says so | The rounding rule per document type; `Math.Round` defaults to banker's rounding |
 | SHELL-D11 | `IQueryable` paging and counting in the database; page size validated against `shell.page_sizes` | Query-string binding of filters, sort, page and page size |
-| SHELL-D14 | A paged search endpoint per pickable list | The picker dialog in the kit |
+| SHELL-D14 | A paged search endpoint per list that grows with the data | `SearchSelect` in the kit, behind `FormField` |
 | SHELL-D15 | The audit pack's Activity Log query filtered by document type and id | Reload of page 1 after a command |
 | SHELL-D16 | `ModelState.AddModelError(field, message)` for rule errors from services | Mapping the error body's fields to form fields (`react-vite`) |
 | SHELL-D17 | Browser only | The shared guard script or hook |

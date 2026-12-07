@@ -34,6 +34,7 @@
 
 - Button: 32px high (`--app-control-height`), 28px small, radius 8px, 600; one solid primary per area, the rest outline or ghost.
 - Input: 32px, radius 8px, filled everywhere (`--app-control-bg`, no frame until hover); focus white + primary border + 3px focus ring; invalid white + danger border.
+- Select: 10 fixed options or fewer plain; more, or a list that grows with the data, a dropdown list with a search box on top (`SearchSelect`): closed it looks like the plain one; open a white box, 1px border, radius 8px, `--app-shadow-md`, rows 32px, about 8 in view, the picked row in the primary tint.
 - FilterPanel: white card, 1px border, radius 8px, no shadow, pad 12px 16px; grid 4 → 3 → 2 → 1, gap 12px, keyword box spans two cells, buttons after the last field; labels 11 / 500 above fields; active filters as 24px chips (radius 4px, primary tint, primary text) in the same card.
 - DataTable: a second card; head strip (title 15 / 600, meta 12 muted, tools right); header 34px white, sticky, labels 11 / 500 tracked muted; header search row 40px on `--app-bg` with white inputs; rows 52px, 12px side padding, hairline between, hover `--app-surface-muted`, selected `--app-primary-subtle`; second line 12px muted; codes mono 12 / 500 `--app-primary-text`; footer: page size, "แสดง 1–20 จาก N รายการ", pager of 32px squares, current page in primary.
 - Row actions: icon-only buttons side by side in the last column, 28px, no frame, muted icon, `--app-bg` hover, 4px apart, tooltip each; view, edit, others, danger last. Not grouped into a dropdown until the user asks.

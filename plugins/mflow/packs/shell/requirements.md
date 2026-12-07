@@ -305,8 +305,19 @@ A list SHALL have no export unless the import-export topic gives it one. A list 
 - **WHEN** a list with an export is filtered by status and exported while page 1 of 3 shows
 - **THEN** the file holds every row of that filter, in the order shown
 
+### Requirement: Pick one of a few options
+A choice of one among a list of at most {shell.choice_max} options that is fixed or rarely changes, the empty choice counted, SHALL show every option as a radio button, in forms and filter panels alike. A header search row, a field inside a table row and the page-size field SHALL stay plain selects. A field that is not required SHALL offer an empty choice as one of the buttons. A required field without a default SHALL start with nothing picked. The picked option SHALL be marked by more than its color. (SHELL-D14)
+
+#### Scenario: Five buttons and six
+- **WHEN** a filter panel has a status field of All and 4 statuses, and a type field of All and 5 types
+- **THEN** the status field shows 5 radio buttons with All picked, and the type field is a plain select
+
+#### Scenario: Required choice left empty
+- **WHEN** a required payment channel field without a default is left alone and the form is sent
+- **THEN** nothing is sent, and the error shows under the buttons
+
 ### Requirement: Pick one record from a long list
-A choice among a fixed list of at most {shell.select_max} options, the empty choice not counted, SHALL be a plain select. A choice among more options, or from a list that grows with the data, SHALL be a dropdown list with a search box, in forms and filter panels alike. The closed field SHALL show the picked record's name or its empty text and, while a record is picked and the field is not required, a Clear button. Opening it SHALL show the list with the picked record marked; typing SHALL narrow the list by code or name and SHALL never become the value. Picking a record SHALL put it in the field and close the list; Esc or a click outside SHALL leave the field as it was. A list that grows with the data SHALL be searched and read on the server, {shell.picker_page_size} rows at a time, within the user's data scope. A search that finds nothing SHALL say so, and a read that fails SHALL show the message with Retry in the list. A disabled field SHALL not open. A form or a filter panel SHALL read the picked record's key, and the server SHALL refuse a key the user may not pick. (SHELL-D14)
+A choice among a longer fixed list of at most {shell.select_max} options, the empty choice not counted, SHALL be a plain select. A choice among more options, or from a list that grows with the data, SHALL be a dropdown list with a search box, in forms and filter panels alike. The closed field SHALL show the picked record's name or its empty text and, while a record is picked and the field is not required, a Clear button. Opening it SHALL show the list with the picked record marked; typing SHALL narrow the list by code or name and SHALL never become the value. Picking a record SHALL put it in the field and close the list; Esc or a click outside SHALL leave the field as it was. A list that grows with the data SHALL be searched and read on the server, {shell.picker_page_size} rows at a time, within the user's data scope. A search that finds nothing SHALL say so, and a read that fails SHALL show the message with Retry in the list. A disabled field SHALL not open. A form or a filter panel SHALL read the picked record's key, and the server SHALL refuse a key the user may not pick. (SHELL-D14)
 
 #### Scenario: Ten options and eleven
 - **WHEN** a form has a type field with 10 fixed options and a province field with 77

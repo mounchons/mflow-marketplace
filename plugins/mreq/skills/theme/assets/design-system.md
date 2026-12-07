@@ -36,7 +36,8 @@ The kit is static (HTML, CSS and JavaScript in `mreq/ui/theme/`) and is the refe
 | Features people compare across rows (coverages, options, documents) | `DataTable` column format `icons` | icons from one icon set; state by shape and color; each icon can open its section in a `QuickView` |
 | Any list of records | `DataTable` | pager ‹ 1 … 4 5 6 … 20 ›, sort, page size; header search only on columns marked searchable (none: no search row); wide tables scroll inside their own box; the kit pages sample rows in the browser, the real app pages in the database |
 | Any input with label + validation | `FormField` | text, number, money, date, select, multiselect, textarea, checkbox, switch, file |
-| A choice from a long list | `FormField` type `select` or `multiselect` | more than 10 options, or a list that grows with the data: the kit `SearchSelect`, a dropdown list with a search box; 10 fixed options or fewer: a plain select |
+| A choice among at most 5 | `FormField` type `select` | fixed options, the empty choice counted: the kit `ChoiceButtons`, radio buttons all in view; statuses as pills in their hues, options with a description as cards |
+| A choice from a long list | `FormField` type `select` or `multiselect` | more than 10 options, or a list that grows with the data: the kit `SearchSelect`, a dropdown list with a search box; 6 to 10 fixed options: a plain select |
 | One date | `FormField` type `date` | the kit `DatePicker`: typed in the project date format or picked from an English and Thai calendar; value ISO |
 | A From and To pair of dates | `DateRangeField` | To earlier than From is refused under To |
 | Any action | `Button` | one primary per area; danger always behind `ConfirmDialog`; loading state |
@@ -75,6 +76,7 @@ The kit is static (HTML, CSS and JavaScript in `mreq/ui/theme/`) and is the refe
 - Do let color carry meaning, brightly: statuses, avatars, KPI tiles and category icons take their hues from the kit's dictionaries (`StatusBadge`, icon sets, the `person` format, the KPI strip); a page never picks a hue.
 - Don't put hex colors, inline styles, page-level CSS or page-level scripts in pages.
 - Don't build a table by hand, even a small one.
+- Don't hide 5 fixed options or fewer in a dropdown; `FormField` shows them as radio buttons. Don't fill the picked one in solid primary: that is an action button.
 - Don't put more than 10 options in a plain select, and don't use `<datalist>`; `FormField` brings the searchable dropdown list.
 - Don't use the browser's `<input type="date">`, and don't format a date in a page; dates go through `FormField` type `date` and the kit's date format.
 - Don't write media or container queries, fixed pixel widths or page-level grids in pages. Forms, filters and dashboards reflow through the kit's grids.

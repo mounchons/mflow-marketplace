@@ -64,7 +64,7 @@ The most important component; most back-office screens are a DataTable plus a Fi
 
 - **Input:** `asp-for` model expression, label (Thai), type (text, number, money, date (the kit `DatePicker`), select, multiselect, textarea, checkbox, switch, file), placeholder, help text, required, disabled, options (for selects) or the endpoint that searches them.
 - **States:** default, focus, disabled, read-only, invalid with message (from model validation), required marker.
-- **Rules:** label always visible (no placeholder-as-label); money and number inputs right-aligned; type `date` is the kit `DatePicker` everywhere, never the browser's `<input type="date">`; a choice among more than 10 options, or from a list that grows with the data, is the kit `SearchSelect`.
+- **Rules:** label always visible (no placeholder-as-label); money and number inputs right-aligned; type `date` is the kit `DatePicker` everywhere, never the browser's `<input type="date">`; a `select` of at most 5 fixed options, the empty choice counted, is the kit `ChoiceButtons`, all of them in view; a choice among more than 10 options, or from a list that grows with the data, is the kit `SearchSelect`.
 - **Narrow:** a form on a page lays its fields in the kit's page grid, which becomes one column at the narrowest content step. There, the form's action buttons stretch to full width. A form in a `Dialog` or `SidePanel` uses the form grid below.
 
 ### Form grid
@@ -76,11 +76,29 @@ How the fields of every create and edit form in a `Dialog` or `SidePanel` sit. T
 - **Three to a row** (`.app-form-grid-3`): only short amounts or numbers read together, in an `lg` Dialog.
 - **Sections:** more than about 8 fields are grouped by subject, each group under a short heading. Checkboxes and switches come last in their section.
 
+## ChoiceButtons
+
+A radio button list drawn as buttons, for one choice among a few: every option is in view and one click picks it, where a select takes two. Screens use it only through `FormField` type `select`, in forms and in `FilterPanel`. It is not `Tabs`, and it is not a row of action buttons.
+
+- **When:** a `select` of at most 5 options whose list is fixed or rarely changes (a status, a type, a payment channel). The empty choice ("ทั้งหมด", "ไม่ระบุ") is a button too, so it counts. 6 to 10 fixed options are a plain select; more, or a list that grows with the data, is `SearchSelect`. `FormField` makes the choice from the options it gets; a screen never does. So a list that gains a sixth option becomes a select by itself.
+- **Stays a plain select** however few the options: the header search row, a field inside a table row, and the page-size select, where there is no room for buttons. A `multiselect` is never ChoiceButtons.
+- **Three looks, one markup**, picked by `FormField` from what the options are:
+  - `buttons`, the default: separate buttons, each with a ring that becomes a tick when picked.
+  - `status`: the options are statuses of a `StatusBadge` dictionary. Pills, each in the hue of its status; "ทั้งหมด" takes the primary.
+  - `cards`: the options carry a description the user needs to choose. An icon tile, the label and one short line under it. Forms only; a filter shows the same options as `buttons`, or as `status` when they are statuses.
+- **Empty and first value:** a radio cannot be unpicked, so a field that is not required has "ไม่ระบุ" as its last button, and a filter has "ทั้งหมด" as its first, picked at the start. A required field with no default starts with nothing picked; the kit never picks the first option for the user.
+- **Markup:** a `<fieldset>` with the label as its `<legend>`, and in it one `<label>` per option around a real `<input type="radio">`, which covers its button and is invisible, never `display: none`. So binding, reset, validation, Tab (one stop) and the arrow keys are the browser's own. No `<button>` or `<div role="radio">`, and no script.
+- **Room:** buttons wrap to the next line and labels are never cut. In the form grid a field of 4 or 5 options, and every `cards` field, takes the whole row (`.app-form-full`); in `FilterPanel` a field of 4 or 5 options takes two cells.
+- **States:** nothing picked, picked, hover, focus, invalid (danger borders and the message under the group; focus goes to the first button), disabled, and read-only, which looks disabled and sends its value in a hidden input. The picked one shows by its tick as well as its color. A picked value that is no longer offered stays as a button until the user picks another.
+- **Narrow:** buttons are at least `--app-touch-target` tall on touch screens; cards stack in one column.
+- **Style guide:** each look in each state, a field of 5 options beside one of 6.
+- **Look:** [assets/form.css](../assets/form.css), in every profile. In `mvc-htmx` the `FormField` partial renders it; in `react-vite` a `ChoiceButtons` component that takes the props of the kit's select.
+
 ## SearchSelect
 
 The dropdown list with a search box, for choosing from a long list. Screens use it only through `FormField` type `select` or `multiselect`, in forms, in `FilterPanel` and in the header search row alike. It is not `Dropdown`, which is a menu of actions.
 
-- **When:** a `select` or `multiselect` with more than 10 options (the empty choice, such as "ทั้งหมด", is not counted), and every list that grows with the data (customers, products, users), however short it is today, so the field does not change its form on the day the eleventh record is added. A fixed list of 10 or fewer (a status, a type) stays a plain select. `FormField` makes the choice from the options it gets; a screen never does.
+- **When:** a `select` or `multiselect` with more than 10 options (the empty choice, such as "ทั้งหมด", is not counted), and every list that grows with the data (customers, products, users), however short it is today, so the field does not change its form on the day the eleventh record is added. A fixed list of 6 to 10 stays a plain select, and one of at most 5 is `ChoiceButtons`. `FormField` makes the choice from the options it gets; a screen never does.
 - **Pick only:** what is typed searches the list and is never the value. No `<datalist>`, and no text box that suggests values, stands in for it.
 - **Closed:** looks like the kit's select: the picked label or the empty text, the arrow, and × to clear when the field is not required. A multiselect shows the first label and "+N".
 - **Open:** a click, Enter, Space or ↓ opens a list under the field (above it when there is no room), as wide as the field or wider, with the search box on top, focused and empty, and the picked option marked and in view. The list scrolls inside itself, about 8 rows tall.

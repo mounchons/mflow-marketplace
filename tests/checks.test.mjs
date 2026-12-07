@@ -548,6 +548,28 @@ test("E2E tests in a folder like App.E2E count as test files, and a released job
   assert.equal(d.job.state, "done", "a record whose commit adds tests/App.E2E/ files is accepted");
 });
 
+// BanchiDesk 2026-12-03: EW15 committed .xlsx fixtures, later jobs changed STATUS.md, and done refused 24 E2E records.
+test("a record's commit may add E2E fixtures and STATUS.md", needsGit, () => {
+  repo({ parts: false });
+  merge("add-a", { screens: "Approvals" });
+  ok(checks(["sync"]));
+  passTest();
+  const w = ok(checks(["next", "--as", "claude", "--job", "EW1"]));
+  fs.mkdirSync(path.join(w.dir, "tests/App.E2E/fixtures"), { recursive: true });
+  fs.writeFileSync(path.join(w.dir, "tests/App.E2E/fixtures/in.xlsx"), "x");
+  fs.appendFileSync(path.join(w.dir, "STATUS.md"), "\nnote\n");
+  ok(checks(["done", "EW1", "--batch", w.batch, "--files", "tests/App.E2E/fixtures/in.xlsx,STATUS.md"]));
+  const e = ok(checks(["next", "--as", "claude", "--job", "E1"]));
+  assert.match(gitIn(e.dir, "show", "--name-only", "--format=", "HEAD"), /in\.xlsx/);
+  // A blocked job goes back to open and takes the record it already has, without a new run.
+  const rel = record(e.dir, "e2e", { scope: "e2e Approvals" });
+  gitIn(e.dir, "add", rel);
+  gitIn(e.dir, "commit", "-q", "-m", "checks: record E1");
+  ok(checks(["block", "E1", "--note", "done refused the record"]));
+  ok(checks(["release", "E1"]));
+  assert.equal(ok(checks(["done", "E1", "--record", rel])).job.state, "done");
+});
+
 test("lib.mjs: an E2E folder is e2e as a word in a path segment, any case", () => {
   for (const f of ["tests/e2e/a.spec.ts", "e2e/a.spec.mjs", "tests/BanchiDesk.E2E/tests/a.spec.ts", "web-e2e/a.test.tsx", "src/app_e2e/x.ts"]) assert.ok(isE2ETestFile(f), f);
   for (const f of ["src/e2ee/crypto.ts", "src/Kie2e/a.ts", "tests/e2e/README.md", "e2e.spec.ts"]) assert.ok(!isE2ETestFile(f), f);

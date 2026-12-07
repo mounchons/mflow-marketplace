@@ -16,7 +16,7 @@
 - Breakpoints: TODO (default: ≥ 1280 px expanded menu · 768–1279 px icon rail · < 768 px drawer opened by ☰)
 - Layout: fills the window; sidebar and content scroll separately; the top bar stays on top
 - Row actions: inline (each action its own icon button in the row, view, edit, others, danger last); `grouped` into a `Dropdown` only when the user asks
-- Quick view: a section (one icon, a short summary) in a `Dialog`; a whole record in a `SidePanel`
+- Quick view: a section (one icon, a short summary) in a `Dialog`; a whole record in a `SidePanel`; a linked record opens its own quick view on top, two layers at most
 - Icon sets: (none yet) <!-- one line per set when a screen adds one: its keys, icons and Thai state words, e.g. coverages: คุ้มครอง / คุ้มครองบางส่วน / ไม่คุ้มครอง -->
 - Date format: TODO (default `DD/MM/YYYY`, ค.ศ., today in Asia/Bangkok). One setting in the kit's format module drives the DatePicker, table columns and every displayed date; values sent to the server are ISO `YYYY-MM-DD`
 - Design skill: interface-design (or `frontend-design (interface-design not installed, the user's b, <date>)`; skills/theme/references/visual-direction.md, "Design skills")
@@ -30,9 +30,11 @@
 | Page title, breadcrumb, main actions | `PageHeader` | one per page |
 | Filters above a list | `FilterPanel` | a panel of its own, never inside the table; collapsible; refreshes only the list, no full page reload |
 | See a row's details without leaving the list | `QuickView` | an icon or the eye action opens a `Dialog` (one section) or a `SidePanel` (the whole record); endpoint checks the list's permission and scope |
+| A record named inside another record's details | `QuickView`, "Linked records" | its code opens its own quick view on top; a button such as "ไปหน้าใบแจ้งหนี้" goes to its page; its own permission and scope; plain text for a reader who may not open it |
 | Features people compare across rows (coverages, options, documents) | `DataTable` column format `icons` | icons from one icon set; state by shape and color; each icon can open its section in a `QuickView` |
 | Any list of records | `DataTable` | server-side paging in the database, pager ‹ 1 … 4 5 6 … 20 ›, sort, page size; header search only on columns marked searchable (none: no search row); wide tables scroll inside their own box |
 | Any input with label + validation | `FormField` | text, number, money, date, select, multiselect, textarea, checkbox, switch, file |
+| The fields of a create or edit dialog or side panel | the form grid (`.app-form-grid`) | two to a row, one in a narrow box; a name, an address, a textarea or a long help text alone on its row; fields used together side by side; more than about 8 fields in sections; three to a row only for short amounts in an `lg` dialog |
 | One date | `FormField` type `date` | the kit `DatePicker`: typed in the project date format or picked from an English and Thai calendar; value ISO |
 | A From and To pair of dates | `DateRangeField` | To earlier than From is refused under To |
 | Any action | `Button` | one primary per area; danger always behind `ConfirmDialog`; loading state |
@@ -72,7 +74,7 @@
 - Don't put hex colors, inline styles or page-level CSS in views.
 - Don't build a table by hand, even a small one.
 - Don't use the browser's `<input type="date">`, and don't format a date in a screen; dates go through `FormField` type `date` and the kit's date format.
-- Don't write media or container queries, fixed pixel widths or page-level grids in screens. Forms, filters and dashboards reflow through the kit's grids.
+- Don't write media or container queries, fixed pixel widths or page-level grids in screens. Forms, filters and dashboards reflow through the kit's grids; the page's filter grid never goes inside a dialog.
 - Don't compare role names in views or controllers. Check a `Permissions` key with `ICurrentUser.Can(...)`; the endpoint carries the same key.
 
 ## Adding a component

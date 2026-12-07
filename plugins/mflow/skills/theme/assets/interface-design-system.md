@@ -38,6 +38,7 @@
 - DataTable: a second card; head strip (title 15 / 600, meta 12 muted, tools right); header 34px white, sticky, labels 11 / 500 tracked muted; header search row 40px on `--app-bg` with white inputs; rows 52px, 12px side padding, hairline between, hover `--app-surface-muted`, selected `--app-primary-subtle`; second line 12px muted; codes mono 12 / 500 `--app-primary-text`; footer: page size, "แสดง 1–20 จาก N รายการ", pager of 32px squares, current page in primary.
 - Row actions: icon-only buttons side by side in the last column, 28px, no frame, muted icon, `--app-bg` hover, 4px apart, tooltip each; view, edit, others, danger last. Not grouped into a dropdown until the user asks.
 - SidebarMenu: navy; items 32px on a wide screen (40px in the rail and the drawer), icon 16px, label 13 / 500, radius 4px, padded 0 8px, 2px apart; group headings 11 / 500 tracked muted, 16px 20px 4px. Breadcrumb 12px, current page 500.
+- Dialog: 448, 640 or 896px; fields in the form grid, two to a row (one when the form's box is under 480px), gap 14px 16px, long fields alone, sections with a heading above about 8 fields.
 - StatusBadge: a pill in the status's hue (tint, dot, label); two statuses never share a hue.
 - Motion: 250ms for dialogs, side panels and the drawer; 120–150ms for hover and press; ease-out; nothing on page load.
 

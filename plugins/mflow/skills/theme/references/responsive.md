@@ -21,7 +21,7 @@ Ask also for the **acceptance sizes**: the window sizes the customer will test o
 
 Two mechanisms, each with its own job:
 - **Window width** (media queries) drives the shell: the sidebar state, main padding, and the top bar on phones.
-- **Content width** (container queries on the main area) drives everything inside a page. The sidebar state changes the content width without changing the window, so a filter grid must follow its own box, not the window.
+- **Content width** (container queries on the main area) drives everything inside a page. The sidebar state changes the content width without changing the window, so a filter grid must follow its own box, not the window. A form in a `Dialog` or `SidePanel` follows its own box too, never the main area behind it (component-contracts.md, "Form grid").
 
 Default table, written into design-system.md Decisions:
 
@@ -63,6 +63,7 @@ How to check: when the E2E framework is set up, open the page at each size throu
 The style guide, and every screen built or changed, pass these checks at each acceptance size in `docs/ui/design-system.md`. With more than two sizes, check at least the largest and the smallest.
 - The page never scrolls sideways. A table may scroll inside its own box.
 - The sidebar is in the state the breakpoint table names for that width. ☰ switches it as described; below the drawer breakpoint, ☰ opens the drawer, and Esc closes it with focus back on ☰.
+- A create or edit dialog, opened at the largest size as well as the smallest, shows at most two fields to a row (three only for short amounts), and each field's label, value and placeholder can be read in full.
 - Nothing overlaps, is cut off or wraps into a broken line: top bar, page header actions, filter chips, dialog, toast.
 - Text is readable without zoom.
 

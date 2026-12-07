@@ -124,4 +124,4 @@ Common icons: house, gauge (dashboard), truck, file-invoice, receipt, users, use
 - **Tabs:** underlined; the active tab in `--app-primary-text` with a primary underline; a count pill beside each label.
 - **Filter chips:** an active filter is a 24px chip, radius 4px, `--app-primary-subtle` behind it, the label in `--app-primary-text` 12 / 500, and a × button to remove it.
 - **Pager:** 32px squares with no frame, each on its own (not a joined bar): the current page filled in primary, the other pages in `--app-text` with a `--app-bg` hover, ‹ and › muted when off.
-- **Dialog and SidePanel:** radius 12px, `--app-shadow-float`, the navy backdrop.
+- **Dialog and SidePanel:** radius 12px, `--app-shadow-float`, the navy backdrop. Dialogs are 448, 640 or 896px wide; their fields sit in the form grid of assets/form.css, 14px between rows and 16px between columns, section headings with a hairline under them.

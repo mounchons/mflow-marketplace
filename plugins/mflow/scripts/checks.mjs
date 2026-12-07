@@ -36,7 +36,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { findRoot, loadConfig, readText, readJsonFile, withFileLock, writeFileAtomic, worktreeInfo, MARKER, isE2ETestFile } from "./lib.mjs";
+import { findRoot, loadConfig, readText, readJsonFile, withFileLock, writeFileAtomic, worktreeInfo, MARKER, E2E_DIR, isE2ETestFile } from "./lib.mjs";
 import { status as pendingStatus, range as pendingRange, splitScreens, readRecord, tickTest, tickReview, parse as parsePending, render as renderPending } from "./pending.mjs";
 import { WORKTREES, includedFiles, ignoreWorktrees, list as listWorktrees } from "./worktree.mjs";
 
@@ -70,8 +70,10 @@ const E2E_TEST = isE2ETestFile;
 const PENDING = "docs/reviews/pending.md";
 const COLS = ["Job", "Kind", "Target", "Size", "Agent", "Waits", "State", "Result"];
 const STATES = ["open", "done", "failed", "blocked"];
-// What a test or E2E record's commit may add to the pinned commit: documents of the checks, and E2E test files.
-const ALLOWED_AFTER_PIN = (f) => /^docs\/reviews\//.test(f) || isE2ETestFile(f);
+// What a test or E2E record's commit may add to the pinned commit or the last fix: documents of the checks, STATUS.md,
+// and every file of an E2E folder, its fixtures too (BanchiDesk 2026-12-03: the .xlsx fixtures an e2e-write job
+// committed made done refuse the 24 E2E records after it, and the batch held the next one).
+const ALLOWED_AFTER_PIN = (f) => /^docs\/reviews\//.test(f) || f === "STATUS.md" || E2E_DIR.test(f);
 
 function git(cwd, args, { input } = {}) {
   const r = spawnSync("git", ["-c", "core.quotePath=false", ...args], { cwd, encoding: "utf8", input, timeout: 120_000, maxBuffer: 16 * 1024 * 1024 });
@@ -456,8 +458,8 @@ const HOW = {
         : `the blockers and majors of ${recordOf(src || {}) || "its report"}, each with the test that proves it`;
     return `In ${dir}: fix ${what}. Never remove, skip or loosen a test to pass. Commit the code by name on this branch (message fix(checks): …), leave STATUS.md; a finding that needs the user's decision: block this job with the question`;
   },
-  "e2e-write": (j, dir) => `In ${dir}: /mflow:e2e ${j.target}, write or update its E2E tests from its spec and run them; commit the test files with done --files`,
-  e2e: (j, dir) => `In ${dir}: run the E2E tests of ${j.target} as /mflow:test e2e does, --workers at most e2eMaxWorkers, and write its record`,
+  "e2e-write": (j, dir) => `In ${dir}: /mflow:e2e ${j.target}, write or update its E2E tests from its spec and run them; commit the test files and their fixtures with done --files, leave STATUS.md`,
+  e2e: (j, dir) => `In ${dir}: run the E2E tests of ${j.target} as /mflow:test e2e does, --workers at most e2eMaxWorkers, and write its record; leave STATUS.md`,
 };
 const howOf = (j, dir, b) => HOW[j.kind]?.(j, dir, b) || null;
 

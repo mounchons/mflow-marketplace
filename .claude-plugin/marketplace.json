@@ -7,13 +7,13 @@
   "plugins": [
     {
       "name": "mflow",
-      "version": "0.76.0",
+      "version": "0.77.0",
       "source": "./plugins/mflow",
       "description": "Screen-first, spec-driven workflow: AGENTS.md + OpenSpec + Backlog.md + tests, with session memory hooks and hotspot charting for big business logic."
     },
     {
       "name": "mreq",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "source": "./plugins/mreq",
       "description": "Requirements before the build: discussion docs for the stack, the code structure and each topic, a static UI kit and prototype screens, kept in mreq/ for any builder or tool to take."
     },

@@ -65,7 +65,16 @@ The most important component; most back-office screens are a DataTable plus a Fi
 - **Input:** `asp-for` model expression, label (Thai), type (text, number, money, date (the kit `DatePicker`), select, multiselect, textarea, checkbox, switch, file), placeholder, help text, required, disabled, options (for selects).
 - **States:** default, focus, disabled, read-only, invalid with message (from model validation), required marker.
 - **Rules:** label always visible (no placeholder-as-label); money and number inputs right-aligned; type `date` is the kit `DatePicker` everywhere, never the browser's `<input type="date">`.
-- **Narrow:** a form lays its fields in the kit's form grid, which becomes one column at the narrowest content step. There, the form's action buttons stretch to full width.
+- **Narrow:** a form on a page lays its fields in the kit's page grid, which becomes one column at the narrowest content step. There, the form's action buttons stretch to full width. A form in a `Dialog` or `SidePanel` uses the form grid below.
+
+### Form grid
+
+How the fields of every create and edit form in a `Dialog` or `SidePanel` sit. The look is [assets/form.css](../assets/form.css).
+- **Columns follow the form's own box, never the page's width:** two fields to a row, one when the box is under 480 px (an `sm` Dialog, an `md` SidePanel, a phone). The page's filter grid is never used here: on a wide window it squeezes four fields into one row of a dialog.
+- **Alone on its row** (`.app-form-full`): a name or title, an address, a textarea, a file, a list of checkboxes, and a field whose help text is longer than about 60 characters.
+- **Side by side:** fields used together, such as from and to, code and type, user name and email, amount and unit. A pair is never split over two rows; when the field before it would leave half a row, that field takes the whole row.
+- **Three to a row** (`.app-form-grid-3`): only short amounts or numbers read together, in an `lg` Dialog.
+- **Sections:** more than about 8 fields are grouped by subject, each group under a short heading. Checkboxes and switches come last in their section.
 
 ## DatePicker
 
@@ -164,9 +173,9 @@ Success, error, info. Server sets it through an `HX-Trigger` response header (`s
 ## Dialog
 
 A modal with content: a short form, a detail view, a picker. `ConfirmDialog` is a Dialog that holds one sentence.
-- **Input:** title, body, footer buttons (the main action last, Cancel before it), size (`sm`, default, `lg`), busy.
+- **Input:** title, body, footer buttons (the main action last, Cancel before it), size (`sm` 448 px, default 640 px, `lg` 896 px), busy.
 - **Behaviour:** on opening, focus goes to the first control inside, or to ×, and stays inside the dialog; on closing, it returns to the element that opened it. ×, Esc and Cancel close it. A click on the backdrop closes it only when it holds no form, so typed input is never lost by a stray click. While busy (its action runs), Esc and × do nothing and the main button shows loading. The page behind does not scroll.
-- **Use:** a form longer than about six fields, or anything holding a table, is a page or a `SidePanel` instead.
+- **Use:** a form lays its fields in the form grid (`FormField`, "Form grid"); a form of one or two short fields is `sm`. A record with several parts, or a form that edits a table of lines, is a page instead. Read-only content with a table goes in a `SidePanel`, or in an `lg` Dialog when `QuickView` says so.
 - **Narrow:** never wider than the window minus 32 px. On phone sizes it fills the width; the header and footer stay and the body scrolls inside.
 - In `mvc-htmx`, Bootstrap's modal, with its body loaded through HTMX.
 
@@ -183,12 +192,19 @@ A panel that slides in from the right over the page: a record's details, or a fo
 A record, or one section of it, shown over the page the user is on, so a list keeps its place while its details are read. On a list page it is the default way to see a row's details. A separate detail page is for what a panel cannot hold, a link to share, or printing.
 
 - **Openers:** an icon in an `icons` cell (opens that key's section), the row action "ดูรายละเอียด" with an eye icon (the whole record), or a link in a cell such as the record's name. A click elsewhere on the row may open the record too (the list then has no `RowUrl`), but the link or the eye action is always there, because a row is not a keyboard target.
-- **Where it opens:** one section or a short summary (a coverage's limit and conditions; about six facts, no table) opens in a `Dialog` (`sm` or default). The whole record, or content with a table, `Tabs` or a form, opens in a `SidePanel` (`md`, or `lg` with a table). A screen may choose the other one for a reason it writes in its row of `docs/ui/screens.md`.
+- **Where it opens:** one section or a short summary (a coverage's limit and conditions; about six facts, no table) opens in a `Dialog` (`sm` or default). The whole record, or content with a table, `Tabs` or a form, opens in a `SidePanel` (`md`, or `lg` with a table). A screen may choose the other one for a reason it writes in its row of `docs/ui/screens.md`, such as a document with wide lines in an `lg` Dialog.
+- **Linked records:** a quick view is also where the reader follows the data. Each record it names that has a view of its own (the invoice a payment settled, the payment of an invoice, the customer of a job) can be opened from there, and the link works from both sides.
+  - **See it here:** the record's code is a button that opens that record's own quick view on top. It is read only: the record's actions stay in its own screen. Closing it returns to the first one, at the same scroll position and with whatever was typed there.
+  - **Go there:** a button in the footer names the page it goes to ("ไปหน้าใบแจ้งหนี้"): the record's page or, for a record without one, its list with that record found. It is a real link, so Ctrl+Click opens a tab; over a form it always opens a new tab, so nothing typed is lost.
+  - **Two layers at most:** in the second one, a linked record's code is a link to its page instead of a third layer.
+  - **In the list too:** when rows carry the code of a linked record, that cell opens the record's quick view the same way. Several linked records show the first code and "+N", which opens the row's own quick view.
+  - **Permission:** a linked record is read from its own endpoint, with its own view permission and data scope, not those of the list. For a reader who may not open it, the code is plain text, or is left out when the code itself is restricted.
+  - **Nothing linked yet:** the section says so in words ("ยังไม่มีการรับชำระ"), never an empty table.
 - **Content:** a partial from an endpoint of the list's screen, one per opener kind (`GET <route>/<id>/quick` for the record, `GET <route>/<id>/quick/<section>` for a section). It is built from the kit: `DetailView`, and inside a `SidePanel` also `Tabs` or a small `DataTable`. The endpoint checks the list's view permission and applies the same data scope, so a typed URL for a row outside the scope gets 403. A section the user may not see has no icon, and its endpoint returns 403; restricted fields are left out, as `DetailView` says.
-- **Behaviour:** the body shows a `Loading` skeleton, then the content. A load error shows an `Alert` with "ลองใหม่" inside the Dialog or SidePanel, never a `Toast`. The list behind keeps its filters, sort, page and scroll, and closing returns focus to the opener. The title repeats what was opened ("ความคุ้มครองอุบัติเหตุ · แพกเกจ PKG-0012") and, for an icon, its state. The footer holds the record's main action when the user `Can` it (such as "แก้ไข" or "เลือกแพกเกจนี้") and, in a SidePanel, "เปิดหน้าเต็ม" when a detail page exists. A SidePanel quick view puts the record in the URL (`?view=<id>`, plus `&section=<key>` when opened on a section) so a reload or a shared link reopens it; a Dialog quick view adds nothing to the URL.
+- **Behaviour:** the body shows a `Loading` skeleton, then the content. A load error shows an `Alert` with "ลองใหม่" inside the Dialog or SidePanel, never a `Toast`. The list behind keeps its filters, sort, page and scroll, and closing returns focus to the opener. The title repeats what was opened ("ความคุ้มครองอุบัติเหตุ · แพกเกจ PKG-0012") and, for an icon, its state. The footer holds the record's main action when the user `Can` it (such as "แก้ไข" or "เลือกแพกเกจนี้") and "เปิดหน้าเต็ม" when a detail page exists, in a Dialog as in a SidePanel. With two layers open, Esc, × and the focus trap act on the top one only, and only the first one is in the URL. A SidePanel quick view puts the record in the URL (`?view=<id>`, plus `&section=<key>` when opened on a section) so a reload or a shared link reopens it; a Dialog quick view adds nothing to the URL.
 - **States:** loading, content, load error with retry, and an empty section ("—" values, or `EmptyState` for a section with nothing in it).
 - **Narrow:** as `Dialog` and `SidePanel`.
-- **Per profile:** in `mvc-htmx`, the layout holds one empty Dialog and one empty SidePanel; an opener carries `hx-get` to its quick endpoint and `data-quickview="dialog"` or `"panel"`, and the kit script opens the right one with the skeleton and swaps the partial into its body. In `react-vite`, a `QuickView` component with the same inputs that fetches from the API. In the static preview, `shell.js` opens it with sample content.
+- **Per profile:** in `mvc-htmx`, the layout holds one empty Dialog and one empty SidePanel, and a second empty Dialog for a linked record, with a `z-index` above both and their backdrop (Bootstrap does not stack modals by itself, and the first one's focus trap must pause while the second is open); an opener carries `hx-get` to its quick endpoint and `data-quickview="dialog"` or `"panel"`, and the kit script opens the right one with the skeleton and swaps the partial into its body. In `react-vite`, a `QuickView` component with the same inputs that fetches from the API. In the static preview, `shell.js` opens it with sample content.
 
 ## Alert
 
@@ -224,7 +240,7 @@ Three forms: a spinner inside a `Button` while its action runs; a thin bar at th
 
 ## DetailView
 
-The read-only view of one record: label and value pairs in the kit's grid, grouped into `Card`s by section. Values use the kit's formats (money, the project date format, `StatusBadge`); an empty value shows "—". A field the user may not see is left out, never blanked. **Narrow:** one column, each label above its value.
+The read-only view of one record: label and value pairs in the kit's grid, grouped into `Card`s by section. Values use the kit's formats (money, the project date format, `StatusBadge`); an empty value shows "—". A field the user may not see is left out, never blanked. A value that is another record is a link: on a page to that record's page, in a `QuickView` as its "Linked records" says. **Narrow:** one column, each label above its value.
 
 ## SidebarMenu
 

@@ -1,0 +1,30 @@
+/* form.css — how the fields of a form sit in a dialog, a side panel or a card.
+   Copy into the kit's stylesheet (app.css in mvc-htmx), after tokens.css. Tokens only: no hex values here.
+   The columns follow the form's own box, never the page: a page grid inside a dialog on a wide window
+   put four fields of about 100px on one row. Rules: "Form grid" in references/component-contracts.md. */
+
+.app-form { container-type: inline-size; }        /* around the fields, inside the dialog's body */
+
+.app-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .875rem 1rem;
+  align-items: start;
+}
+.app-form-full { grid-column: 1 / -1; }           /* a field alone on its row */
+
+@container (min-width: 480px) {
+  .app-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 760px) {
+  .app-form-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* with .app-form-grid: three short amounts or numbers read together */
+}
+
+.app-form-section + .app-form-section { margin-top: 1.25rem; }
+.app-form-section-title {
+  margin: 0 0 .625rem;
+  padding-bottom: .375rem;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-heading);
+  font-weight: 600;
+}

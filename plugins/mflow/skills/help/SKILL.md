@@ -37,6 +37,7 @@ If `$ARGUMENTS` describes a situation, recommend the one command that fits and t
 | Which topics should be discussed before building? | `/mflow:discuss` shows the agenda; `/mflow:discuss agenda` builds or refreshes it |
 | The kit lacks the pager, optional header search, date picker, Button, Card, Dialog, SidePanel, Alert, Tabs, Dropdown, Tooltip, Loading or DetailView, or QuickView and the table icon column | `/mflow:theme update components` |
 | Give the kit mflow's house style (navy sidebar, white top bar, sky blue, IBM Plex Sans Thai, Font Awesome) with the customer's colors, or redo the look (with the interface-design skill when installed) | `/mflow:theme update look` |
+| Dialog fields are squeezed into narrow columns, or a quick view cannot open the records it names | `/mflow:theme update components`, then `/mflow:screen <name> …` for the links each screen needs |
 | The top bar lacks search, the scope chip or the user block, or phones need a bottom tab bar | `/mflow:theme update components` |
 | The kit looks grey: statuses share one color, no colored avatars or KPI icon tiles | `/mflow:theme update look` for the bright hues, then `/mflow:theme update components` for the status colors, avatars and KPI tiles |
 | Change the date format (pattern or ค.ศ./พ.ศ.) or get the English and Thai date picker | `/mflow:theme update date-picker` |

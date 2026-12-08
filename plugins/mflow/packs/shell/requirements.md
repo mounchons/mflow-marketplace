@@ -316,6 +316,21 @@ A choice of one among a list of at most {shell.choice_max} options that is fixed
 - **WHEN** a required payment channel field without a default is left alone and the form is sent
 - **THEN** nothing is sent, and the error shows under the buttons
 
+### Requirement: Tick several of a few options
+A choice of any number among a list that is fixed or rarely changes SHALL show every option as a checkbox button: at most {shell.select_max} options in a form and at most {shell.choice_max} in a filter panel. A longer list, or one that grows with the data, SHALL be a dropdown list with a search box. The checkbox buttons SHALL look like the radio buttons with a square box in place of the ring. Nothing ticked SHALL mean none in a form and all in a filter. A required list SHALL need at least one tick, checked in the browser and again on the server. (SHELL-D14)
+
+#### Scenario: Seven days in a form
+- **WHEN** a form has a field for the delivery days with 7 options, and Monday and Friday are ticked and saved
+- **THEN** all 7 show as checkbox buttons, and the record holds Monday and Friday
+
+#### Scenario: Filter with nothing ticked
+- **WHEN** a filter panel lists 4 document types as checkboxes and none is ticked
+- **THEN** the list shows documents of every type
+
+#### Scenario: Required list left empty
+- **WHEN** a required list of checkboxes has nothing ticked and the form is sent
+- **THEN** nothing is saved, and the error shows under the list
+
 ### Requirement: Pick one record from a long list
 A choice among a longer fixed list of at most {shell.select_max} options, the empty choice not counted, SHALL be a plain select. A choice among more options, or from a list that grows with the data, SHALL be a dropdown list with a search box, in forms and filter panels alike. The closed field SHALL show the picked record's name or its empty text and, while a record is picked and the field is not required, a Clear button. Opening it SHALL show the list with the picked record marked; typing SHALL narrow the list by code or name and SHALL never become the value. Picking a record SHALL put it in the field and close the list; Esc or a click outside SHALL leave the field as it was. A list that grows with the data SHALL be searched and read on the server, {shell.picker_page_size} rows at a time, within the user's data scope. A search that finds nothing SHALL say so, and a read that fails SHALL show the message with Retry in the list. A disabled field SHALL not open. A form or a filter panel SHALL read the picked record's key, and the server SHALL refuse a key the user may not pick. (SHELL-D14)
 

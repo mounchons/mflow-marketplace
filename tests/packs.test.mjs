@@ -280,7 +280,7 @@ test("OpenSpec proposals start from a filled pack", () => {
 test("the shell pack holds the Menu settings page: decisions, values, requirements, table, screen and the kit's lines", () => {
   const packs = path.join(SCRIPTS, "..", "packs", "shell");
   const read = (f) => fs.readFileSync(path.join(packs, f), "utf8").replace(/\r\n/g, "\n");
-  assert.match(read("pack.md"), /^version: 4$/m);
+  assert.match(read("pack.md"), /^version: 5$/m);
   const decisions = read("decisions.md");
   for (const id of ["SHELL-D26", "SHELL-D27", "SHELL-D28"]) assert.match(decisions, new RegExp(`^### ${id}: `, "m"), id);
   assert.match(decisions, /ย้ายรายการไปกลุ่มอื่น/);
@@ -323,4 +323,18 @@ test("at most 5 fixed options are radio buttons, in the shell pack and in both k
   const css = read("mflow/skills/theme/assets/form.css");
   assert.match(css, /\.app-choice-item/);
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i, "tokens only");
+});
+
+// 0.78.0, the user's word 2026-12-08: checkboxes and checkbox lists match the radio buttons.
+test("checkboxes match the radio buttons, in the shell pack and in both kits", () => {
+  const plugins = path.join(SCRIPTS, "..", "..");
+  const read = (f) => fs.readFileSync(path.join(plugins, f), "utf8");
+  assert.match(read("mflow/packs/shell/requirements.md"), /SHALL show every option as a checkbox button/);
+  for (const kit of ["mflow", "mreq"]) {
+    assert.match(read(`${kit}/skills/theme/references/component-contracts.md`), /^## CheckButtons\r?$/m, kit);
+    assert.match(read(`${kit}/skills/theme/assets/ui-rule.md`), /`CheckButtons`.*`\.app-check`/, kit);
+  }
+  const css = read("mflow/skills/theme/assets/form.css");
+  assert.match(css, /input\[type="checkbox"\] ~ \.app-choice-mark/);
+  assert.match(css, /\.app-check:indeterminate/);
 });

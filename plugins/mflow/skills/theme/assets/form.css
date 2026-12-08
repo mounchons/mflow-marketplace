@@ -1,4 +1,4 @@
-/* form.css — how the fields of a form sit in a dialog, a side panel or a card, the list of SearchSelect, and ChoiceButtons.
+/* form.css — how the fields of a form sit in a dialog, a side panel or a card, the list of SearchSelect, ChoiceButtons and CheckButtons.
    Copy into the kit's stylesheet (app.css in mvc-htmx), after tokens.css. Tokens only: no hex values here.
    The columns follow the form's own box, never the page: a page grid inside a dialog on a wide window
    put four fields of about 100px on one row. Rules: "Form grid" in references/component-contracts.md. */
@@ -57,6 +57,8 @@
      <div class="app-choice-list"><label class="app-choice-item"><input type="radio" …>
        <span class="app-choice-mark" aria-hidden="true"></span>[<span class="app-choice-icon">…</span>]
        <span class="app-choice-text">…[<small>…</small>]</span></label>…
+   CheckButtons is the same markup with <input type="checkbox">, whose mark is a square. A single checkbox is one
+   .app-choice-item in a <div class="app-choice">, without a legend.
    In status and cards the kit sets --choice-fill, --choice-text and --choice-tint on an item to the three steps of its hue. */
 .app-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
 .app-choice > legend { float: none; width: auto; margin: 0 0 .25rem; padding: 0; color: var(--app-text-muted); font-size: var(--app-fs-label); font-weight: 500; line-height: var(--app-line-height); }
@@ -77,6 +79,7 @@
 }
 .app-choice-item > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .app-choice-mark { display: grid; flex: none; place-items: center; width: 1rem; height: 1rem; border: 1.5px solid var(--app-text-muted); border-radius: 50%; background: var(--app-surface); }
+.app-choice-item > input[type="checkbox"] ~ .app-choice-mark { border-radius: var(--app-radius-sm); }   /* square: tick several; round: pick one */
 .app-choice-item > input:checked ~ .app-choice-mark { border-color: var(--choice-on-text); background: var(--choice-on-text); }
 .app-choice-item > input:checked ~ .app-choice-mark::after { content: ""; width: .25rem; height: .5rem; margin-top: -.125rem; border: solid var(--app-surface); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .app-choice-item:hover { border-color: var(--choice-on); background: var(--app-surface-muted); }
@@ -98,9 +101,34 @@
 .app-choice-cards .app-choice-text { flex: 1; min-width: 0; }
 .app-choice-text > small { display: block; color: var(--app-text-muted); font-size: var(--app-fs-small); font-weight: 400; }
 
-.app-choice:disabled .app-choice-item { border-color: var(--app-border); background: var(--app-surface-muted); color: var(--app-text-muted); cursor: not-allowed; }
-.app-choice:disabled .app-choice-item:has(> input:checked) { border-color: var(--app-text-hint); background: var(--app-border); color: var(--app-text); }
-.app-choice:disabled .app-choice-item > input:checked ~ .app-choice-mark { border-color: var(--app-text-muted); background: var(--app-text-muted); }
+.app-choice-item:has(> input:disabled) { border-color: var(--app-border); background: var(--app-surface-muted); color: var(--app-text-muted); cursor: not-allowed; }
+.app-choice-item:has(> input:disabled:checked) { border-color: var(--app-text-hint); background: var(--app-border); color: var(--app-text); }
+.app-choice-item > input:disabled:checked ~ .app-choice-mark { border-color: var(--app-text-muted); background: var(--app-text-muted); }
 @media (pointer: coarse) {
   .app-choice-item { min-height: var(--app-touch-target); }
+}
+
+/* .app-check: the same box without a button, on the <input type="checkbox"> itself, where a button has no room: a table's
+   row and select-all boxes, a permission grid, the options of a SearchSelect multiselect. It carries an aria-label. */
+.app-check {
+  appearance: none;
+  display: inline-grid; flex: none; place-items: center;
+  width: 1rem; height: 1rem; margin: 0;
+  border: 1.5px solid var(--app-text-muted);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.app-check:hover { border-color: var(--app-primary); }
+.app-check:checked, .app-check:indeterminate { border-color: var(--app-primary-text); background: var(--app-primary-text); }
+.app-check:checked::after { content: ""; width: .25rem; height: .5rem; margin-top: -.125rem; border: solid var(--app-surface); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.app-check:indeterminate::after { content: ""; width: .5rem; height: 0; margin: 0; border: solid var(--app-surface); border-width: 2px 0 0; transform: none; }   /* some, not all */
+.app-check:focus-visible { outline: 0; border-color: var(--app-primary); box-shadow: 0 0 0 3px var(--app-focus-ring); }
+.app-check:disabled { border-color: var(--app-text-hint); background: var(--app-surface-muted); cursor: not-allowed; }
+.app-check:disabled:checked, .app-check:disabled:indeterminate { border-color: var(--app-text-muted); background: var(--app-text-muted); }
+@media (forced-colors: active) {                  /* Windows high contrast drops the fills: the system draws the boxes */
+  .app-check { appearance: auto; }
+  .app-check::after { display: none; }
+  .app-choice-item > input:checked ~ .app-choice-mark::after { border-color: CanvasText; }
 }

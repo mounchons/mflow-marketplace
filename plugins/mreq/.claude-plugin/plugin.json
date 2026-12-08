@@ -1,6 +1,6 @@
 {
   "name": "mreq",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Requirements before the build: discussion docs for the stack, the code structure and each topic, a static UI kit and prototype screens, kept in mreq/ for any builder or tool to take.",
   "author": { "name": "Mounchon" },
   "license": "MIT",

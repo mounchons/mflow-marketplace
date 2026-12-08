@@ -36,6 +36,7 @@
 | Any input with label + validation | `FormField` | text, number, money, date, select, multiselect, textarea, checkbox, switch, file |
 | The fields of a create or edit dialog or side panel | the form grid (`.app-form-grid`) | two to a row, one in a narrow box; a name, an address, a textarea or a long help text alone on its row; fields used together side by side; more than about 8 fields in sections; three to a row only for short amounts in an `lg` dialog |
 | A choice among at most 5 | `FormField` type `select` | fixed options, the empty choice counted: the kit `ChoiceButtons`, radio buttons all in view; statuses as pills in their hues, options with a description as cards |
+| Ticking several of a few, or one yes or no | `FormField` type `multiselect` or `checkbox` | the kit `CheckButtons`: the same buttons with a square box; fixed options, at most 10 in a form and 5 in a filter; in a table the box alone (`.app-check`) |
 | A choice from a long list | `FormField` type `select` or `multiselect` | more than 10 options, or a list that grows with the data: the kit `SearchSelect`, a dropdown list with a search box; 6 to 10 fixed options: a plain select |
 | One date | `FormField` type `date` | the kit `DatePicker`: typed in the project date format or picked from an English and Thai calendar; value ISO |
 | A From and To pair of dates | `DateRangeField` | To earlier than From is refused under To |

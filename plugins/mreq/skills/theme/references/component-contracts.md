@@ -81,7 +81,7 @@ The most important component; most back-office screens are a DataTable plus a Fi
 
 - **Input:** name, label (Thai), type (text, number, money, date (the kit `DatePicker`), select, multiselect, textarea, checkbox, switch, file), placeholder, help text, required, disabled, options (for selects).
 - **States:** default, focus, disabled, read-only, invalid with message, required marker. **Real app:** the server validates again; the browser's checks are a convenience, never the guard.
-- **Rules:** label always visible (no placeholder-as-label); money and number inputs right-aligned; type `date` is the kit `DatePicker` everywhere, never the browser's `<input type="date">`; a `select` of at most 5 fixed options, the empty choice counted, is the kit `ChoiceButtons`, all of them in view; a choice among more than 10 options, or from a list that grows with the data, is the kit `SearchSelect`.
+- **Rules:** label always visible (no placeholder-as-label); money and number inputs right-aligned; type `date` is the kit `DatePicker` everywhere, never the browser's `<input type="date">`; a `select` of at most 5 fixed options, the empty choice counted, is the kit `ChoiceButtons`, all of them in view; a short fixed `multiselect` and every `checkbox` are the kit `CheckButtons`; a choice among more than 10 options, or from a list that grows with the data, is the kit `SearchSelect`.
 - **Narrow:** a form lays its fields in the kit's form grid, which becomes one column at the narrowest content step. There, the form's action buttons stretch to full width.
 
 ## ChoiceButtons
@@ -89,7 +89,7 @@ The most important component; most back-office screens are a DataTable plus a Fi
 A radio button list drawn as buttons, for one choice among a few: every option is in view and one click picks it, where a select takes two. Pages use it only through `FormField` type `select`, in forms and in `FilterPanel`. It is not `Tabs`, and it is not a row of action buttons.
 
 - **When:** a `select` of at most 5 options whose list is fixed or rarely changes (a status, a type, a payment channel). The empty choice ("ทั้งหมด", "ไม่ระบุ") is a button too, so it counts. 6 to 10 fixed options are a plain select; more, or a list that grows with the data, is `SearchSelect`. The number of options decides, never the page's taste. **Real app:** `FormField` makes the choice, so a list that gains a sixth option becomes a select by itself.
-- **Stays a plain select** however few the options: the header search row of a table, a field inside a table row, and the page-size select, where there is no room for buttons. A `multiselect` is never ChoiceButtons.
+- **Stays a plain select** however few the options: the header search row of a table, a field inside a table row, and the page-size select, where there is no room for buttons. A `multiselect` is never ChoiceButtons: a short one is `CheckButtons`.
 - **Three looks, one markup**, picked by `FormField` from what the options are:
   - `buttons`, the default: separate buttons, each with a ring that becomes a tick when picked.
   - `status`: the options are statuses of a `StatusBadge` dictionary. Pills, each in the hue of its status; "ทั้งหมด" takes the primary.
@@ -102,11 +102,28 @@ A radio button list drawn as buttons, for one choice among a few: every option i
 - **Style guide:** each look in each state, a field of 5 options beside one of 6.
 - **Look:** house-style.md "Short choices", in `app.css`. Pages write the markup above; no script turns a select into it.
 
+## CheckButtons
+
+Checkboxes drawn like `ChoiceButtons`: the same buttons, with a square box where a radio has a ring. Round means pick one, square means tick any number. Pages use it only through `FormField` type `multiselect` (a list) and `checkbox` (one yes or no).
+
+- **List:** a `multiselect` whose options are fixed or rarely change (days, document types, channels): at most 10 in a form, at most 5 in `FilterPanel`. More, or a list that grows with the data, is `SearchSelect`. Never a `<select multiple>`.
+- **Looks:** the three of `ChoiceButtons` (`buttons`, `status`, `cards`), picked by the same rules.
+- **Nothing ticked** means none in a form and all in a filter, so there is no "ทั้งหมด" or "ไม่ระบุ" box. A required list needs at least one ticked.
+- **One checkbox:** a single button whose text says what a tick means ("ยกเว้นภาษีมูลค่าเพิ่ม"), with no label above it; a sentence wraps inside the button, and a description goes in a `<small>` under the text. It is saved with the form. A `switch` keeps its track and is for a setting that takes effect at once.
+- **Without a button:** a table's row and select-all boxes, a permission grid, a checkbox in a table row and the options of a `SearchSelect` multiselect are the box alone (`.app-check`), 16px, each with an `aria-label` unless its option or label already names it. Select-all shows a dash when only some rows are ticked. On touch screens the cell or the label around the box is the tap area.
+- **Markup:** that of `ChoiceButtons` with a real `<input type="checkbox">` per option, all with one name; a single checkbox sits in a `<div class="app-choice">`, without `<fieldset>` and `<legend>`. Each box is a Tab stop and Space ticks it. No `<div role="checkbox">`.
+- **Binding and validation:** an unticked box sends nothing, so the server reads a missing list as empty and a missing single value as false (`asp-for` adds the hidden `false` itself). The browser's `required` cannot say "at least one of these": `FormField` checks it, and the server checks it again, as it does a box that must be ticked.
+- **Room:** as for `ChoiceButtons`; a list of 4 or more takes the whole row of the form grid, and in `FilterPanel` a list of 4 or 5 takes two cells.
+- **States:** none, some and all ticked, hover, focus, invalid (the message under the group; focus goes to the first box), disabled (the whole list or one option), and read-only, which looks disabled and sends one hidden input per ticked value. A ticked value that is no longer offered stays until the user unticks it.
+- **Narrow:** as for `ChoiceButtons`.
+- **Style guide:** each look in each state, a checkbox list beside a radio list, one checkbox with and without a description, and a table with select-all at none, some and all.
+- **Look:** house-style.md "Checkboxes", in `app.css`. Pages write the markup; only the "at least one" check and the select-all dash need a script.
+
 ## SearchSelect
 
 The dropdown list with a search box, for choosing from a long list. Pages use it only through `FormField` type `select` or `multiselect`, in forms and in `FilterPanel` alike. It is not `Dropdown`, which is a menu of actions.
 
-- **When:** a `select` or `multiselect` with more than 10 options (the empty choice, such as "ทั้งหมด", is not counted), and every list that grows with the data (customers, products, users), however short it is today, so the field does not change its form on the day the eleventh record is added. A fixed list of 6 to 10 stays a plain select, and one of at most 5 is `ChoiceButtons`. `FormField` makes the choice from the options it gets; a page never does.
+- **When:** a `select` or `multiselect` with more than 10 options (the empty choice, such as "ทั้งหมด", is not counted), and every list that grows with the data (customers, products, users), however short it is today, so the field does not change its form on the day the eleventh record is added. A fixed `select` of 6 to 10 stays a plain select, and one of at most 5 is `ChoiceButtons`. A fixed `multiselect` of at most 10 in a form, or 5 in a filter, is `CheckButtons`; a longer one is SearchSelect. `FormField` makes the choice from the options it gets; a page never does.
 - **Pick only:** what is typed searches the list and is never the value. No `<datalist>`, and no text box that suggests values, stands in for it.
 - **Closed:** looks like the kit's select: the picked label or the empty text, the arrow, and × to clear when the field is not required. A multiselect shows the first label and "+N".
 - **Open:** a click, Enter, Space or ↓ opens a list under the field (above it when there is no room), as wide as the field or wider, with the search box on top, focused and empty, and the picked option marked and in view. The list scrolls inside itself, about 8 rows tall.

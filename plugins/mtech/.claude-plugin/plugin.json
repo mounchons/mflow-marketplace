@@ -1,8 +1,22 @@
 {
   "name": "mtech",
-  "version": "0.1.1",
-  "description": "Technical studies for system owners and consultants: /mtech:cloud-architecture reads a legacy system and delivers a cloud modernization proposal with official prices (AWS / Azure / GCP), a formula-driven cost workbook, SVG / HTML diagrams and an install, test and handover plan.",
-  "author": { "name": "Mounchon" },
+  "version": "0.2.0",
+  "description": "Technical studies for system owners and consultants: /mtech:cloud-architecture reads a legacy system and delivers a cloud modernization proposal with official prices (AWS / Azure / GCP), a formula-driven cost workbook, SVG / HTML diagrams and an install, test and handover plan; /mtech:diagram explains a system from requirements, code or notes with one system model and a consistent set of diagrams (context, architecture, sequence, state, data model, integration, logging) as Mermaid, SVG and an HTML diagram book.",
+  "author": {
+    "name": "Mounchon"
+  },
   "license": "MIT",
-  "keywords": ["cloud", "architecture", "migration", "aws", "azure", "gcp", "pricing", "diagram", "modernization"]
+  "keywords": [
+    "cloud",
+    "architecture",
+    "migration",
+    "aws",
+    "azure",
+    "gcp",
+    "pricing",
+    "diagram",
+    "modernization",
+    "mermaid",
+    "documentation"
+  ]
 }

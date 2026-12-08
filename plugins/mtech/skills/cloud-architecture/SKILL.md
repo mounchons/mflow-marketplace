@@ -9,7 +9,7 @@ argument-hint: "[system or folder] [target cloud and region] [what to produce: p
 
 Turn a legacy codebase into a costed, diagrammed modernization proposal a customer can sign. Work backwards from the end state: what the customer runs, what it costs per month, and what is handed over.
 
-Write deliverables in the user's language, with numbers in USD and the customer's local currency. When the user names only part of the work in the arguments (costs, diagrams, install plan), run the steps that part needs and reuse what the project's docs already hold. Scripts live in `scripts/`, references in `references/`, a worked example in `examples/`. Every `scripts/…`, `references/…`, `examples/…` and `assets/…` path in this skill and its references means `${CLAUDE_PLUGIN_ROOT}/skills/cloud-architecture/<path>`; outputs go into the user's project (its docs folder) or a scratch folder, never into the plugin.
+Write deliverables in the user's language, with numbers in USD and the customer's local currency. When the user names only part of the work in the arguments (costs, diagrams, install plan), run the steps that part needs and reuse what the project's docs already hold. Scripts live in `scripts/`, references in `references/`, a worked example in `examples/`. Every `references/…` and `examples/…` path and the `scripts/aws_price.py` / `scripts/cost_workbook.py` paths in this skill mean `${CLAUDE_PLUGIN_ROOT}/skills/cloud-architecture/<path>`; the drawing kit (`svgkit.py`, `export_svg.py`, `shot.js`, `assets/`) is shared by the plugin's skills at `${CLAUDE_PLUGIN_ROOT}/scripts/` and `${CLAUDE_PLUGIN_ROOT}/assets/`; outputs go into the user's project (its docs folder) or a scratch folder, never into the plugin.
 
 ## Ground rules
 
@@ -30,7 +30,7 @@ Write deliverables in the user's language, with numbers in USD and the customer'
 
 5. **Price it** with [references/pricing.md](references/pricing.md), `scripts/aws_price.py` and `scripts/cost_workbook.py`. Done when the workbook recalculates with zero errors, every line has unit price + source + date + region, one-time costs are separate, and commitment discounts apply only to the 24-hour baseline.
 
-6. **Draw** with [references/diagrams.md](references/diagrams.md) and `scripts/svgkit.py`: architecture per cloud, logging / alert flow, cost map (one-time / fixed / scale), plus any comparison the user asks for. Done when each page is screenshotted in light, dark and phone width with no overlaps or horizontal overflow, and SVG + PNG are exported.
+6. **Draw** with [references/diagrams.md](references/diagrams.md) and `${CLAUDE_PLUGIN_ROOT}/scripts/svgkit.py` (the plugin's shared drawing kit): architecture per cloud, logging / alert flow, cost map (one-time / fixed / scale), plus any comparison the user asks for. Done when each page is screenshotted in light, dark and phone width with no overlaps or horizontal overflow, and SVG + PNG are exported.
 
 7. **Write the documents** with [references/documents.md](references/documents.md): README (design + decisions + costs), install / test / handover plan, open questions. Done when every number in the documents equals the workbook.
 
@@ -44,8 +44,8 @@ Write deliverables in the user's language, with numbers in USD and the customer'
 |---|---|
 | AWS official prices | `python3 "${CLAUDE_PLUGIN_ROOT}/skills/cloud-architecture/scripts/aws_price.py" regions AmazonRDS` · `… fetch AmazonRDS ap-southeast-7 --out <dir>` · `… query <file> --attr k=v` |
 | Cost workbook | `python3 "${CLAUDE_PLUGIN_ROOT}/skills/cloud-architecture/scripts/cost_workbook.py" spec.json out.xlsx` (spec format: [examples/cost-spec.example.json](examples/cost-spec.example.json)) |
-| Diagram page | copy [examples/example_architecture.py](examples/example_architecture.py) into the project or a scratch folder and run it with `SVGKIT_DIR="${CLAUDE_PLUGIN_ROOT}/skills/cloud-architecture/scripts"` so it imports `svgkit.py` |
-| Standalone SVG | `python3 "${CLAUDE_PLUGIN_ROOT}/skills/cloud-architecture/scripts/export_svg.py" page.html out.svg` |
-| PNG / visual check | `node "${CLAUDE_PLUGIN_ROOT}/skills/cloud-architecture/scripts/shot.js" svg out.svg out.png <w> <h> 2` · `node "${CLAUDE_PLUGIN_ROOT}/skills/cloud-architecture/scripts/shot.js" page page.html <prefix>` |
+| Diagram page | copy [examples/example_architecture.py](examples/example_architecture.py) into the project or a scratch folder and run it with `SVGKIT_DIR="${CLAUDE_PLUGIN_ROOT}/scripts"` so it imports `svgkit.py` |
+| Standalone SVG | `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/export_svg.py" page.html out.svg` |
+| PNG / visual check | `node "${CLAUDE_PLUGIN_ROOT}/scripts/shot.js" svg out.svg out.png <w> <h> 2` · `node "${CLAUDE_PLUGIN_ROOT}/scripts/shot.js" page page.html <prefix>` |
 
 Requirements: Python 3.10 or newer with `openpyxl`; Node with Playwright + Chromium for screenshots; LibreOffice (headless) to recalculate a workbook before reading values back.

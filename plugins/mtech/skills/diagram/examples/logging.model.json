@@ -1,0 +1,30 @@
+{
+  "system": {"id": "fixit-logs", "name": "FixIt · log และการแจ้งเตือน", "summary": "log ทุกชั้นไปที่ไหน เก็บนานเท่าไร และใครได้รับแจ้งเตือน", "cloud": "aws"},
+  "layers": ["source", "collect", "store", "notify"],
+  "layer_names": {"source": "แหล่ง log", "collect": "รวบรวม", "store": "เก็บ / ค้น", "notify": "แจ้งเตือน / ผู้ดูแล"},
+  "boundary": ["collect", "store"],
+  "zones": [{"id": "archive", "name": "บัญชี log archive · ลบไม่ได้"}],
+  "nodes": [
+    {"id": "waf", "name": "WAF / CDN log", "kind": "source", "icon": "shield", "note": "เฉพาะ request ที่ถูกบล็อก"},
+    {"id": "app", "name": "log ของแอป (JSON)", "kind": "source", "icon": "log", "note": "TraceId · user · RequestID"},
+    {"id": "db", "name": "PostgreSQL log", "kind": "source", "icon": "db", "note": "query > 500 ms · error"},
+    {"id": "audit", "name": "CloudTrail", "kind": "source", "icon": "log", "note": "ใครแก้อะไรในบัญชี"},
+    {"id": "cw", "name": "CloudWatch Logs", "kind": "collect", "icon": "chart", "note": "เก็บ 90 วัน", "style": "app"},
+    {"id": "alarm", "name": "Alarms + EventBridge", "kind": "collect", "icon": "bell", "note": "Critical / Warning / Info", "style": "app"},
+    {"id": "s3", "name": "S3 log archive", "kind": "store", "icon": "blob", "note": "1 ปี · Object Lock", "zone": "archive", "style": "data"},
+    {"id": "athena", "name": "Athena", "kind": "store", "icon": "search", "note": "ค้นย้อนหลังด้วย SQL", "zone": "archive", "style": "data"},
+    {"id": "line", "name": "LINE ทีมดูแล", "kind": "notify", "icon": "bell", "note": "ผ่าน SNS + Lambda", "style": "external"},
+    {"id": "ops", "name": "ทีมดูแลระบบ", "kind": "notify", "icon": "user", "note": "สืบหาต้นเหตุ", "style": "actor"}
+  ],
+  "flows": [
+    {"id": 1, "from": "waf", "to": "s3", "label": "ส่งตรง", "kind": "ops", "text": "log ของ WAF / CDN ส่งตรงเข้า S3 ไม่ผ่าน CloudWatch จึงถูกกว่า"},
+    {"id": 2, "from": "app", "to": "cw", "label": "stdout", "kind": "ops", "text": "แอปเขียน log JSON ที่มี TraceId ออก stdout แล้วเข้า CloudWatch"},
+    {"id": 3, "from": "db", "to": "cw", "label": "export", "kind": "ops", "text": "PostgreSQL ส่ง slow query และ error เข้า CloudWatch"},
+    {"id": 4, "from": "audit", "to": "s3", "label": "trail", "kind": "ops", "text": "CloudTrail เขียนลงบัญชี archive ที่ลบไม่ได้"},
+    {"id": 5, "from": "cw", "to": "alarm", "label": "metric filter", "kind": "alert", "text": "metric filter นับ error, login ผิด, งานค้าง"},
+    {"id": 6, "from": "cw", "to": "s3", "label": "export ทุกคืน", "kind": "ops", "text": "ทุกคืน export log ไปเก็บ 1 ปี"},
+    {"id": 7, "from": "alarm", "to": "line", "label": "SNS", "kind": "alert", "text": "alarm ส่งเข้ากลุ่ม LINE ตามระดับ"},
+    {"id": 8, "from": "ops", "to": "athena", "label": "SQL", "kind": "query", "text": "ทีมดูแลค้น log ย้อนหลังด้วย TraceId เดียวกัน"},
+    {"id": 9, "from": "athena", "to": "s3", "label": "scan", "kind": "query", "text": "Athena อ่าน log ใน S3"}
+  ]
+}

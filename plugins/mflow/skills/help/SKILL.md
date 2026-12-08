@@ -37,6 +37,7 @@ If `$ARGUMENTS` describes a situation, recommend the one command that fits and t
 | Which topics should be discussed before building? | `/mflow:discuss` shows the agenda; `/mflow:discuss agenda` builds or refreshes it |
 | The kit lacks the pager, optional header search, date picker, Button, Card, Dialog, SidePanel, Alert, Tabs, Dropdown, Tooltip, Loading or DetailView, or QuickView and the table icon column | `/mflow:theme update components` |
 | A choice of 5 options or fewer is still a dropdown | `/mflow:theme update components`, then `/mflow:screen <name> …` for each screen it names |
+| Checkboxes do not match the radio buttons, or are the browser's own | `/mflow:theme update components`, then `/mflow:screen <name> …` for each screen it names |
 | A select with more than 10 options cannot be searched | `/mflow:theme update components`, then `/mflow:screen <name> …` for each screen it names |
 | Give the kit mflow's house style (navy sidebar, white top bar, sky blue, IBM Plex Sans Thai, Font Awesome) with the customer's colors, or redo the look (with the interface-design skill when installed) | `/mflow:theme update look` |
 | Dialog fields are squeezed into narrow columns, or a quick view cannot open the records it names | `/mflow:theme update components`, then `/mflow:screen <name> …` for the links each screen needs |

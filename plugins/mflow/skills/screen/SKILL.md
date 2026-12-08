@@ -53,6 +53,7 @@ Apply the requested change (for example "add a search box for job number and cus
 - "Link X to Y" or "see the related Y from here" is a linked record of `QuickView`: Y's code opens Y's own quick view, with a button to Y's page, and Y's quick view links back to X.
 - A new filter goes in `FilterPanel` and/or the header search of a column (marking it searchable), implemented server-side in the fake repository. A date filter is a `FormField` type `date` or a `DateRangeField`.
 - "Show the options" or "no dropdown here", for at most 5 fixed options, is `ChoiceButtons` through `FormField`; give the options a description only when the user needs it to choose, which makes them cards. A kit without it needs `/mflow:theme update components` first.
+- "Tick several", for at most 10 fixed options in a form or 5 in a filter, is `CheckButtons` through `FormField` type `multiselect`; one yes or no saved with the form is type `checkbox`. The same kit update brings them.
 - "Make this list searchable", or a select that has grown past 10 options, is `SearchSelect` through `FormField`. A kit without it needs `/mflow:theme update components` first.
 - A visual change that the kit cannot express is a kit change: stop, and propose `/mflow:theme update <what>` instead of styling this page.
 - A data change follows the schema-change rule above. A field-level change to an entity with an approved data-model doc stays at that level: update the README dictionary, no new doc. A structural change (new aggregate, key, relationship, storage decision) needs `/mflow:discuss` first.

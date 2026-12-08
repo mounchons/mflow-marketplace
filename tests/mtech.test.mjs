@@ -143,6 +143,8 @@ test("the example system models are consistent", () => {
     for (const n of m.nodes) {
       assert.ok(layers.has(n.kind), `${name}: ${n.id} kind ${n.kind} is a layer`);
       if (n.zone) assert.ok(zones.has(n.zone), `${name}: ${n.id} zone declared`);
+      if (n.chips) assert.ok(n.chips.every((c) => typeof c === "string" && c.length > 0), `${name}: ${n.id} chips are labels`);
+      if (n.tiles) assert.ok(n.tiles.every((x) => x.name && (!x.icon || /^[a-z]+$/.test(x.icon))), `${name}: ${n.id} tiles have a name`);
     }
     for (const z of m.zones ?? []) {
       assert.ok(["vpc", "public", "app", "data", "endpoint", "egress", "account", "plain", undefined].includes(z.style), `${name}: zone ${z.id} style`);

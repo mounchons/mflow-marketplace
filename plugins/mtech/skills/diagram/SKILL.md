@@ -32,7 +32,7 @@ Write labels and explanations in the user's language. Every `references/…` and
    - A view that needs a hand layout: an svgkit generator (`${CLAUDE_PLUGIN_ROOT}/scripts/svgkit.py`) following [references/style.md](references/style.md).
    - Cloud cost maps and migration plans belong to `/mtech:cloud-architecture`.
 
-5. **Refine** with [references/style.md](references/style.md): give zones their styles (VPC → app / data subnets) and `system.boundary_label` so the look matches the house style; split crowded views (more than ~12 nodes or crossing lines that hide the story), shorten labels, keep the model's names. Done when a reader can follow each numbered flow without asking.
+5. **Refine** with [references/style.md](references/style.md): give zones their styles (VPC → app / data subnets), `system.boundary_label`, `chips` for what runs inside a server and `tiles` for shared services, so the look matches the house style; split crowded views (more than ~12 nodes or crossing lines that hide the story), shorten labels, keep the model's names. Done when a reader can follow each numbered flow without asking.
 
 6. **Explain.** Write the book file ([examples/book.example.json](examples/book.example.json)): per diagram a caption, how-to-read bullets and the numbered steps; the model's questions at the end. Build it: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/diagram_book.py" book.json <dir>/index.html` (add `--artifact` for a page published through an artifact tool).
 

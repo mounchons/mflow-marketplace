@@ -5,7 +5,9 @@
 Columns follow model["layers"] (default actor → edge → app → data → external). Nodes stack in model
 order inside their column; the internal layers (edge, app, data) sit inside a system boundary, and
 zones draw a box around their members (style vpc / public / app / data / endpoint / egress / account /
-plain, nested with "parent"), and icons take the colour of what they are (cache red, storage green, …). Flows become orthogonal numbered arrows; the numbered
+plain, nested with "parent"), and icons take the colour of what they are (cache red, storage green, …).
+A node can carry "chips" (short labels, e.g. the containers on a server) and "tiles" (a grid of small
+services with icon, name and note, e.g. "Shared services"); the node and its row grow to fit. Flows become orthogonal numbered arrows; the numbered
 list under the drawing carries each flow's label and text. When the draft needs a different
 arrangement, copy the generated geometry into a hand-written svgkit generator.
 """
@@ -87,10 +89,25 @@ for l in layers:
     for n in cols[l]:
         if n["id"] not in row_of_:
             row_of_[n["id"]] = nxt; nxt += 1
-pos = {n["id"]: (X0 + col_of[n["id"]] * (NW + CG), Y0 + row_of_[n["id"]] * (NH + VG), col_of[n["id"]]) for n in m["nodes"]}
-W = X0 * 2 + len(layers) * NW + (len(layers) - 1) * CG
+# chips (short labels, e.g. the containers on a server) and tiles (a grid of small services, e.g.
+# "Shared services") make a node taller; every node of a row then gets the row's height for its band
+CHIP_H, TILE_H = 26, 64
+def chip_cols(n):
+    return 2 if all(len(c) <= 12 for c in n.get("chips", [])) else 1
+def node_h(n):
+    h = NH
+    if n.get("chips"):
+        h += -(-len(n["chips"]) // chip_cols(n)) * (CHIP_H + 6) + 6
+    if n.get("tiles"):
+        h += -(-len(n["tiles"]) // 2) * (TILE_H + 8) + 6
+    return h
+nh = {n["id"]: node_h(n) for n in m["nodes"]}
 rows = max(row_of_.values()) + 1
-H = Y0 + rows * (NH + VG) + 40
+row_h = [max([nh[i] for i, r in row_of_.items() if r == k] + [NH]) for k in range(rows)]
+row_y = [Y0 + sum(row_h[:k]) + k * VG for k in range(rows)]
+pos = {n["id"]: (X0 + col_of[n["id"]] * (NW + CG), row_y[row_of_[n["id"]]], col_of[n["id"]]) for n in m["nodes"]}
+W = X0 * 2 + len(layers) * NW + (len(layers) - 1) * CG
+H = row_y[-1] + row_h[-1] + 40
 d = Diagram(W, H)
 
 # column headings
@@ -102,7 +119,7 @@ inside = [n["id"] for n in m["nodes"] if n["kind"] in set(m.get("boundary", INTE
 if inside:
     xs = [pos[i][0] for i in inside]; ys = [pos[i][1] for i in inside]
     bx, by = min(xs) - 22, 60
-    bw, bh = max(xs) + NW + 22 - bx, max(ys) + NH + 26 - by
+    bw, bh = max(xs) + NW + 22 - bx, max(pos[i][1] + nh[i] for i in inside) + 26 - by
     d.boundary(bx, by, bw, bh, "b-region")
     tab_label = m["system"].get("boundary_label", m["system"]["name"])
     d.tab(bx + 16, by, min(bw - 32, 34 + 7.2 * len(tab_label)), tab_label)
@@ -113,7 +130,7 @@ boxes = {}
 def zbox(zid):
     if zid in boxes:
         return boxes[zid]
-    rects = [(pos[n["id"]][0], pos[n["id"]][1], pos[n["id"]][0] + NW, pos[n["id"]][1] + NH) for n in m["nodes"] if n.get("zone") == zid]
+    rects = [(pos[n["id"]][0], pos[n["id"]][1], pos[n["id"]][0] + NW, pos[n["id"]][1] + nh[n["id"]]) for n in m["nodes"] if n.get("zone") == zid]
     rects += [zbox(c) for c in zones if zones[c].get("parent") == zid and zbox(c)]
     if not rects:
         boxes[zid] = None
@@ -143,7 +160,7 @@ def port(f, end):
     lst = sides[(node, sd)]
     k = lst.index((f["id"], end))
     x, y, _ = pos[node]
-    return (x + NW if sd == "R" else x), y + NH * (k + 1) / (len(lst) + 1)
+    return (x + NW if sd == "R" else x), y + nh[node] * (k + 1) / (len(lst) + 1)
 
 # lanes: flows that use the same gap get their own vertical x
 lanes = {}
@@ -162,10 +179,10 @@ def corridor_y(row, key):
     if key not in used:
         used.append(key)
     i = used.index(key)
-    return Y0 + row * (NH + VG) + NH + VG / 2 + ((i + 1) // 2) * 5 * (1 if i % 2 else -1)
+    return row_y[row] + row_h[row] + VG / 2 + ((i + 1) // 2) * 5 * (1 if i % 2 else -1)
 
 def row_of(nid):
-    return round((pos[nid][1] - Y0) / (NH + VG))
+    return row_of_[nid]
 
 flows = []
 for f in m.get("flows", []):
@@ -201,7 +218,31 @@ for n in m["nodes"]:
     if look != "external":
         icls = ICON_CLS.get(ic, icls)
     sub = n.get("tech") or n.get("note")
-    d.node(x, y, NW, NH, ic, n["name"], sub, cls=cls, icon_cls=f"ic {icls}" if icls != "ic" else "ic")
+    h = nh[n["id"]]
+    if h == NH:
+        d.node(x, y, NW, NH, ic, n["name"], sub, cls=cls, icon_cls=f"ic {icls}" if icls != "ic" else "ic")
+        continue
+    d.rect(x, y, NW, h, cls, rx=8)            # the head band keeps the look of a plain node
+    d.icon(ic, x + 12, y + (NH - 28) / 2, 28, f"ic {icls}" if icls != "ic" else "ic")
+    d.text(x + 50, y + NH / 2 - (3 if sub else -5), n["name"], "t-title")
+    if sub:
+        d.text(x + 50, y + NH / 2 + 14, sub, "t-sub")
+    cy_ = y + NH
+    if n.get("chips"):
+        nc = chip_cols(n); cw = (NW - 24 - (nc - 1) * 8) / nc
+        for i, c in enumerate(n["chips"]):
+            d.chip(x + 12 + (i % nc) * (cw + 8), cy_ + (i // nc) * (CHIP_H + 6), cw, c, "chip", h=CHIP_H)
+        cy_ += -(-len(n["chips"]) // nc) * (CHIP_H + 6) + 6
+    if n.get("tiles"):
+        tw = (NW - 24 - 8) / 2
+        for i, t in enumerate(n["tiles"]):
+            tx_, ty_ = x + 12 + (i % 2) * (tw + 8), cy_ + (i // 2) * (TILE_H + 8)
+            d.rect(tx_, ty_, tw, TILE_H, "tile", rx=7)
+            tic = t.get("icon", "box")
+            d.icon(tic, tx_ + tw / 2 - 11, ty_ + 7, 22, "ic " + ICON_CLS.get(tic, "ic-svc"))
+            d.text(tx_ + tw / 2, ty_ + 44, t["name"], "t-tile-s", "middle")
+            if t.get("note"):
+                d.text(tx_ + tw / 2, ty_ + 58, t["note"], "t-sub-s", "middle")
 for fid, kind, bx_, by_, _ in flows:
     d.badge(fid, bx_, by_, kind)
 

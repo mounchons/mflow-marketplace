@@ -7,6 +7,9 @@
     python3 model_to_mermaid.py state model.json <machine>       # one state machine
     python3 model_to_mermaid.py er model.json                    # entities and relations
     python3 model_to_mermaid.py all model.json <out-dir>         # every diagram above as <name>.mmd
+    add --init to any view to start each file with the light theme as a %%{init}%% line, for Markdown
+    that renders Mermaid itself (GitHub, Azure DevOps); leave it off for the diagram book and mermaid-cli,
+    which apply assets/mermaid-light.json and mermaid-dark.json.
 
 Model format: skills/diagram/references/model.md. Output is a starting point: keep the .mmd files in
 the project and edit them by hand when the layout needs help, but change names in the model first so
@@ -30,12 +33,13 @@ CARD = {"1-1": "||--||", "1-n": "||--o{", "n-1": "}o--||", "n-n": "}o--o{", "1-0
 SHAPE = {  # kind → (open, close) of a Mermaid flowchart node
     "actor": ('(["', '"])'), "edge": ('("', '")'), "app": ('["', '"]'), "data": ('[("', '")]'), "external": ('{{"', '"}}'),
 }
-CLASSDEF = """    classDef actor fill:#EEF4FB,stroke:#0B63B5,color:#16202C
-    classDef edge fill:#FFF4E5,stroke:#B76A00,color:#16202C
-    classDef app fill:#FFFFFF,stroke:#5A6577,color:#16202C
-    classDef data fill:#E8F4EF,stroke:#1F7A55,color:#16202C
-    classDef external fill:#F1ECF8,stroke:#9A4FB0,color:#16202C,stroke-dasharray: 5 4
-    classDef system fill:#F7F9FC,stroke:#16202C,color:#16202C"""
+# strokes only: fills come from the theme (assets/mermaid-light.json / -dark.json), so a view reads in both
+CLASSDEF = """    classDef actor stroke:#2F80D0,stroke-width:1.5px
+    classDef edge stroke:#D98A1A,stroke-width:2px
+    classDef app stroke:#6B7584,stroke-width:1.2px
+    classDef data stroke:#2E9B6B,stroke-width:1.5px
+    classDef external stroke:#A86BC0,stroke-width:1.5px,stroke-dasharray: 5 4
+    classDef system stroke:#7C8899,stroke-width:2px"""
 
 
 def mid(s):
@@ -173,13 +177,20 @@ def containers(m):
     for n in nodes:
         if n["kind"] in box and not n.get("zone"):
             out.append("  " + node_line(n))
-    for zid, z in zones.items():
+    def zone_block(zid, depth):
         members = [n for n in nodes if n.get("zone") == zid and n["kind"] in box]
-        if not members:
-            continue
-        out.append(f'      subgraph {mid(zid)}["{q(z["name"])}"]')
-        out += ["    " + node_line(n) for n in members]
-        out.append("      end")
+        kids = [c for c in zones if zones[c].get("parent") == zid]
+        body = []
+        for c in kids:
+            body += zone_block(c, depth + 1)
+        body += ["  " * depth + node_line(n) for n in members]
+        if not body:
+            return []
+        pad = "  " * depth
+        return [f'{pad}    subgraph {mid(zid)}["{q(zones[zid]["name"])}"]'] + body + [f"{pad}    end"]
+    for zid in zones:
+        if zones[zid].get("parent") not in zones:
+            out += zone_block(zid, 1)
     out.append("    end")
     for n in nodes:
         if n["kind"] not in box and look(n) == "external":
@@ -251,9 +262,21 @@ def er(m):
     return "\n".join(out) + "\n"
 
 
+def with_init(text):
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "..", "assets", "mermaid-light.json"), encoding="utf-8") as f:
+        cfg = json.load(f)
+    return "%%{init: " + json.dumps(cfg, ensure_ascii=False) + "}%%\n" + text
+
+
 def main(argv):
+    init = "--init" in argv
+    argv = [x for x in argv if x != "--init"]
     if len(argv) < 3:
         sys.exit(__doc__)
+    if init:
+        for name in ("context", "containers", "sequence", "state", "er"):
+            globals()[name] = (lambda fn: lambda *a: with_init(fn(*a)))(globals()[name])
     cmd, model = argv[1], load(argv[2])
     if cmd == "check":
         errors, warnings = check(model)

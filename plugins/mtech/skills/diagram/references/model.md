@@ -6,11 +6,11 @@ One JSON file describes the system; every diagram is a view of it. Complete exam
 
 | Field | Shape | Used by |
 |---|---|---|
-| `system` | `{id, name, summary, cloud, sources[]}` — `cloud` is `aws`, `azure`, `gcp` or `neutral` (accent colour); `sources` lists what the model was built from | every view, book footer |
+| `system` | `{id, name, summary, cloud, boundary_label, sources[]}` — `cloud` is `aws`, `azure`, `gcp` or `neutral` (tab and border colour); `boundary_label` is the text on the system box tab (e.g. `AWS Region · ap-southeast-7 · Bangkok`, default the name); `sources` lists what the model was built from | every view, book footer |
 | `layers` | ordered kinds, default `["actor", "edge", "app", "data", "external"]`; any words work for other views (`["source", "collect", "store", "notify"]`) | column order in the layered SVG |
 | `layer_names` | `{kind: heading}` to override the column headings | layered SVG |
 | `boundary` | kinds drawn inside the system box, default `["edge", "app", "data"]` | layered SVG, context view |
-| `zones` | `[{id, name}]` — a network, account or trust boundary | dashed boxes (SVG), subgraphs (Mermaid) |
+| `zones` | `[{id, name, style, parent}]` — a network, account or trust boundary; `style` is `vpc` (dashed outline, default), `public` (blue fill), `app` (pale blue), `data` (green), `endpoint` (lilac), `egress` (sand), `account` (solid purple box) or `plain`; `parent` nests a zone (subnets inside a VPC) | boxes (SVG), subgraphs (Mermaid) |
 | `nodes` | `[{id, name, kind, icon, tech, note, zone, style}]` — `kind` is one of `layers`; `style` borrows the look of another kind (`actor`, `edge`, `app`, `data`, `external`) | all views |
 | `flows` | `[{id, from, to, label, kind, text}]` — `id` is the number on the arrow; `kind` is `req`, `async`, `ops`, `auth`, `trans`, `alert` or `query`; `text` is the sentence in the numbered list | context, containers, layered SVG |
 | `scenarios` | `[{id, name, steps[]}]` — step `{from, to, msg, async?, reply?}` or `{note, over: [ids]}` | sequence |

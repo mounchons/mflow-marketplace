@@ -116,7 +116,8 @@ test("every Python script stops on Python older than 3.10 and prints UTF-8 on Wi
 
 test("the shared drawing kit ships at the plugin root and every skill that draws points at it", () => {
   for (const f of ["scripts/svgkit.py", "scripts/export_svg.py", "scripts/shot.js", "scripts/model_to_mermaid.py",
-    "scripts/model_to_svg.py", "scripts/diagram_book.py", "assets/base.css", "assets/icons.svg"]) {
+    "scripts/model_to_svg.py", "scripts/diagram_book.py", "assets/base.css", "assets/icons.svg",
+    "assets/mermaid-light.json", "assets/mermaid-dark.json"]) {
     assert.ok(fs.existsSync(path.join(PLUGIN, f)), f);
   }
   for (const skill of skills) {
@@ -124,6 +125,12 @@ test("the shared drawing kit ships at the plugin root and every skill that draws
   }
   assert.match(read("plugins/mtech/scripts/svgkit.py"), /os\.path\.join\(HERE, "\.\.", "assets"\)/, "svgkit reads the plugin's assets folder");
   assert.match(read("plugins/mtech/scripts/diagram_book.py"), /mermaid@\d+\.\d+\.\d+\//, "Mermaid script pinned to an exact version");
+  for (const mode of ["light", "dark"]) {
+    const t = JSON.parse(read(`plugins/mtech/assets/mermaid-${mode}.json`));
+    assert.equal(t.theme, "base", `${mode}: base theme`);
+    assert.equal(t.themeVariables.darkMode, mode === "dark", `${mode}: darkMode flag`);
+    assert.match(t.themeVariables.fontFamily, /Thai/, `${mode}: Thai-capable font first`);
+  }
 });
 
 test("the example system models are consistent", () => {
@@ -136,6 +143,10 @@ test("the example system models are consistent", () => {
     for (const n of m.nodes) {
       assert.ok(layers.has(n.kind), `${name}: ${n.id} kind ${n.kind} is a layer`);
       if (n.zone) assert.ok(zones.has(n.zone), `${name}: ${n.id} zone declared`);
+    }
+    for (const z of m.zones ?? []) {
+      assert.ok(["vpc", "public", "app", "data", "endpoint", "egress", "account", "plain", undefined].includes(z.style), `${name}: zone ${z.id} style`);
+      if (z.parent) assert.ok(zones.has(z.parent), `${name}: zone ${z.id} parent declared`);
     }
     const flowIds = new Set();
     for (const f of m.flows) {

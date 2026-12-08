@@ -53,7 +53,11 @@ for i, s in enumerate(b["sections"], 1):
     toc.append(f'<a href="#{sid}">{i}. {E(s["title"])}</a>')
     if s.get("mermaid"):
         with open(rel(s["mermaid"]), encoding="utf-8") as f:
-            fig = f'<pre class="mermaid">{E(f.read())}</pre>'
+            src = f.read()
+        if a.artifact and not src.lstrip().startswith("%%{init"):
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "mermaid-light.json"), encoding="utf-8") as f:
+                src = "%%{init: " + json.dumps(json.load(f), ensure_ascii=False) + "}%%\n" + src
+        fig = f'<pre class="mermaid">{E(src)}</pre>'
     elif s.get("svg"):
         with open(rel(s["svg"]), "rb") as f:
             data = base64.b64encode(f.read()).decode()
@@ -88,12 +92,21 @@ pre.mermaid { margin: 0; background: transparent; font-family: var(--f-sans); te
 h3 { margin: 6px 0 0; font: 600 12px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
 ul.read { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px }
 """
+HERE = os.path.dirname(os.path.abspath(__file__))
+THEMES = {}
+for k in ("light", "dark"):
+    with open(os.path.join(HERE, "..", "assets", f"mermaid-{k}.json"), encoding="utf-8") as f:
+        THEMES[k] = json.load(f)
+# light / dark Mermaid themes from the same tokens as the svgkit pages; the artifact viewer renders
+# <pre class="mermaid"> itself, so there the theme travels as an %%{init}%% line inside each block
 script = "" if a.artifact else f"""<script src="{MERMAID}"></script>
 <script>
 (function () {{
-  var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  if (window.mermaid) mermaid.initialize({{ startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict',
-    fontFamily: '"IBM Plex Sans Thai", "Noto Sans Thai", Tahoma, sans-serif' }});
+  var themes = {json.dumps(THEMES, ensure_ascii=False)};
+  var root = document.documentElement.getAttribute('data-theme');
+  var dark = root ? root === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var cfg = Object.assign({{ startOnLoad: true, securityLevel: 'strict' }}, dark ? themes.dark : themes.light);
+  if (window.mermaid) mermaid.initialize(cfg);
 }})();
 </script>"""
 page = f"""<title>{E(b["title"])}</title>

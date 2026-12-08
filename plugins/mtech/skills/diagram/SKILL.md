@@ -32,7 +32,7 @@ Write labels and explanations in the user's language. Every `references/…` and
    - A view that needs a hand layout: an svgkit generator (`${CLAUDE_PLUGIN_ROOT}/scripts/svgkit.py`) following [references/style.md](references/style.md).
    - Cloud cost maps and migration plans belong to `/mtech:cloud-architecture`.
 
-5. **Refine** with [references/style.md](references/style.md): split crowded views (more than ~12 nodes or crossing lines that hide the story), shorten labels, keep the model's names. Done when a reader can follow each numbered flow without asking.
+5. **Refine** with [references/style.md](references/style.md): give zones their styles (VPC → app / data subnets) and `system.boundary_label` so the look matches the house style; split crowded views (more than ~12 nodes or crossing lines that hide the story), shorten labels, keep the model's names. Done when a reader can follow each numbered flow without asking.
 
 6. **Explain.** Write the book file ([examples/book.example.json](examples/book.example.json)): per diagram a caption, how-to-read bullets and the numbered steps; the model's questions at the end. Build it: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/diagram_book.py" book.json <dir>/index.html` (add `--artifact` for a page published through an artifact tool).
 
@@ -47,11 +47,11 @@ Write labels and explanations in the user's language. Every `references/…` and
 | Need | Command |
 |---|---|
 | Check the model | `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/model_to_mermaid.py" check model.json` |
-| Mermaid views | `… model_to_mermaid.py all model.json <out-dir>` (or `context`, `containers`, `sequence <id>`, `state <id>`, `er` to stdout) |
+| Mermaid views | `… model_to_mermaid.py all model.json <out-dir>` (or `context`, `containers`, `sequence <id>`, `state <id>`, `er` to stdout; add `--init` for GitHub-rendered Markdown) |
 | Layered SVG page | `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/model_to_svg.py" model.json out.html [--cloud aws]` |
 | Diagram book | `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/diagram_book.py" book.json out.html [--artifact]` |
 | Standalone SVG | `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/export_svg.py" page.html out.svg` |
 | PNG / visual check | `node "${CLAUDE_PLUGIN_ROOT}/scripts/shot.js" svg out.svg out.png <w> <h> 2` · `node "${CLAUDE_PLUGIN_ROOT}/scripts/shot.js" page page.html <prefix>` |
-| Render Mermaid | `npx -y @mermaid-js/mermaid-cli@11.4.2 -i x.mmd -o x.png -w 1400 -b white` (the [references/style.md](references/style.md) Mermaid section has the Chromium and font notes) |
+| Render Mermaid | `npx -y @mermaid-js/mermaid-cli@11.4.2 -i x.mmd -o x.png -c "${CLAUDE_PLUGIN_ROOT}/assets/mermaid-light.json" -w 1400 -b white` (the [references/style.md](references/style.md) Mermaid section has the Chromium and font notes) |
 
 Requirements: Python 3.10 or newer; Node 20+ with Playwright + Chromium for screenshots and mermaid-cli.

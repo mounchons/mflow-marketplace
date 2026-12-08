@@ -14,6 +14,15 @@
 
 Boxes by kind: actor (plain box with person / phone icon), edge (orange outline), app (plain), data (green icon), external (purple dashed). Mermaid views use the same kinds through `classDef` (generated). Say the legend once per diagram.
 
+## Colour: the house look
+
+The svgkit pages and the Mermaid themes share one palette (the cloud-architecture diagrams use the same one), in light and dark:
+
+- **System box:** solid outline with a coloured tab (`system.cloud`: AWS orange, Azure blue, GCP blue, neutral grey) carrying `system.boundary_label`.
+- **Zones** (`zones[].style`): `vpc` dashed outline · `public` blue fill (load balancer, NAT) · `app` pale blue (app subnets) · `data` green (database, cache) · `endpoint` lilac (private endpoints) · `egress` sand (NAT, outbound) · `account` purple box (a separate account such as a log archive). Nest with `parent`: VPC → subnets, like a real cloud diagram. A node outside every zone is placed below the zones in its column, so a zone's box covers only its members.
+- **Icons** take the colour of what they are: server blue, database and storage green, cache red, function and queue amber, shared services orange, identity teal, alerts red, search green, partners purple.
+- **Mermaid:** `assets/mermaid-light.json` and `assets/mermaid-dark.json` (theme `base` with the same tokens and the Thai font). The diagram book picks one by the reader's colour scheme; mermaid-cli takes `-c "${CLAUDE_PLUGIN_ROOT}/assets/mermaid-light.json"`; `model_to_mermaid.py … --init` writes the light theme into the file for Markdown viewers that render Mermaid (GitHub). Node kinds colour only strokes, so fills follow the theme in both modes.
+
 ## Layout
 
 - Read left → right: people on the left, the system in the middle, other systems on the right. Time runs top → bottom in sequences.
@@ -33,7 +42,7 @@ Boxes by kind: actor (plain box with person / phone icon), edge (orange outline)
 
 - Quote labels with Thai or punctuation: `id["ข้อความ (ตัวอย่าง)"]`; line break with `<br/>`; `#quot;` for a double quote.
 - State ids ASCII with display names: `state "ใหม่" as New`. ER entity display name: `Request["งานซ่อม"]`.
-- Render check: `npx -y @mermaid-js/mermaid-cli@11.4.2 -i x.mmd -o x.png -w 1400 -b white`. When Chromium is missing or sandboxed, pass `-p pp.json` with `{"executablePath": "<chrome>", "args": ["--no-sandbox"]}` (a Playwright Chromium works). Thai renders with the system's Thai font; install one (e.g. Noto Sans Thai) on a server without it.
+- Render check: `npx -y @mermaid-js/mermaid-cli@11.4.2 -i x.mmd -o x.png -c "${CLAUDE_PLUGIN_ROOT}/assets/mermaid-light.json" -w 1400 -b white`. When Chromium is missing or sandboxed, pass `-p pp.json` with `{"executablePath": "<chrome>", "args": ["--no-sandbox"]}` (a Playwright Chromium works). Thai renders with the system's Thai font; install one (e.g. Noto Sans Thai) on a server without it.
 - Gantt: real dates with `dateFormat YYYY-MM-DD`, `axisFormat W%W`, `tickInterval 1week`, `weekday monday`; numeric dates are unreliable.
 - In the book, Mermaid renders in the browser (jsDelivr script, or natively in an artifact viewer with `--artifact`). For Word / PowerPoint, export PNG with mermaid-cli.
 

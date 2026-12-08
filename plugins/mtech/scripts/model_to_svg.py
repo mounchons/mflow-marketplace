@@ -4,7 +4,8 @@
 
 Columns follow model["layers"] (default actor → edge → app → data → external). Nodes stack in model
 order inside their column; the internal layers (edge, app, data) sit inside a system boundary, and
-zones draw a dashed box around their members. Flows become orthogonal numbered arrows; the numbered
+zones draw a box around their members (style vpc / public / app / data / endpoint / egress / account /
+plain, nested with "parent"), and icons take the colour of what they are (cache red, storage green, …). Flows become orthogonal numbered arrows; the numbered
 list under the drawing carries each flow's label and text. When the draft needs a different
 arrangement, copy the generated geometry into a hand-written svgkit generator.
 """
@@ -31,6 +32,15 @@ STYLE = {  # kind → (box class, icon class, default icon)
     "data": ("node", "ic-db", "db"), "external": ("node node-dash", "ic-alt", "partner"),
 }
 KINDS = {"req", "async", "ops", "auth", "trans", "alert", "query"}
+# icon → colour class, so a cache reads red, storage green, functions amber, shared services orange
+ICON_CLS = {"server": "ic-server", "db": "ic-db", "cache": "ic-cache", "blob": "ic-blob", "fn": "ic-fn", "nat": "ic-nat",
+            "globe": "ic-edge", "lb": "ic-server", "dns": "ic-edge", "chart": "ic-svc", "shield": "ic-svc", "vault": "ic-svc",
+            "backup": "ic-svc", "clock": "ic-svc", "box": "ic-fn", "log": "ic-svc", "id": "ic-auth", "lock": "ic-auth",
+            "bell": "ic-alert", "search": "ic-query", "trace": "ic-trace", "radar": "ic-alert", "partner": "ic-alt",
+            "insurer": "ic-alt", "onprem": "ic-vpn", "vpn": "ic-vpn", "git": "ic"}
+# zone style → box class (the subnet fills of the cloud-architecture diagrams)
+ZONE_CLS = {"vpc": "b-vnet", "public": "b-sub s-ing", "app": "b-sub s-aks", "data": "b-sub s-data",
+            "endpoint": "b-sub s-pe", "egress": "b-sub s-egr", "account": "b-region b-alt", "plain": "b-zone"}
 LEGEND = {"req": ("lg-req", "request / ข้อมูล"), "async": ("lg-async", "งานเบื้องหลัง / event"), "ops": ("lg-ops", "log / deploy"),
           "auth": ("lg-auth", "login / token"), "trans": ("lg-trans", "ย้ายข้อมูลครั้งเดียว"), "alert": ("lg-alert", "แจ้งเตือน"),
           "query": ("lg-query", "ค้น / รายงาน")}
@@ -42,17 +52,44 @@ a = ap.parse_args()
 with open(a.model, encoding="utf-8") as f:
     m = json.load(f)
 
+zones = {z["id"]: z for z in m.get("zones", [])}
+def zdepth(zid):
+    p_ = zones[zid].get("parent")
+    return 1 + (zdepth(p_) if p_ in zones else 0)
+max_depth = max((zdepth(z) for z in zones), default=0)
+
 layers = [l for l in m.get("layers", ["actor", "edge", "app", "data", "external"]) if any(n["kind"] == l for n in m["nodes"])]
 names = {**LAYER_NAME, **m.get("layer_names", {})}
-NW, NH, VG, CG, X0, Y0 = 210, 64, 34, 130, 30, 150
+NW, NH, VG, CG, X0 = 210, 64, 34, 130, 30
+Y0 = 150 + 40 * max(0, max_depth - 1)   # room above the first row for nested zone titles
 cols = {l: [n for n in m["nodes"] if n["kind"] == l] for l in layers}
-pos = {}
-for ci, l in enumerate(layers):
-    x = X0 + ci * (NW + CG)
-    for ri, n in enumerate(cols[l]):
-        pos[n["id"]] = (x, Y0 + ri * (NH + VG), ci)
+# rows: nodes inside zones first; a node outside every zone starts below the zones that span its
+# column, so a zone's rectangle never covers a node that is not in it
+def root(zid):
+    while zones.get(zid, {}).get("parent") in zones:
+        zid = zones[zid]["parent"]
+    return zid
+col_of = {n["id"]: layers.index(n["kind"]) for n in m["nodes"]}
+row_of_ = {}
+for l in layers:
+    for ri, n in enumerate([n for n in cols[l] if n.get("zone") in zones]):
+        row_of_[n["id"]] = ri
+span = {}   # root zone → (first col, last col, last row)
+for n in m["nodes"]:
+    if n.get("zone") in zones:
+        r_ = root(n["zone"]); c_ = col_of[n["id"]]
+        lo, hi, mr = span.get(r_, (c_, c_, 0))
+        span[r_] = (min(lo, c_), max(hi, c_), max(mr, row_of_[n["id"]]))
+for l in layers:
+    ci = layers.index(l)
+    nxt = max([row_of_[n["id"]] + 1 for n in cols[l] if n["id"] in row_of_] +
+              [mr + 1 for lo, hi, mr in span.values() if lo <= ci <= hi] + [0])
+    for n in cols[l]:
+        if n["id"] not in row_of_:
+            row_of_[n["id"]] = nxt; nxt += 1
+pos = {n["id"]: (X0 + col_of[n["id"]] * (NW + CG), Y0 + row_of_[n["id"]] * (NH + VG), col_of[n["id"]]) for n in m["nodes"]}
 W = X0 * 2 + len(layers) * NW + (len(layers) - 1) * CG
-rows = max(len(v) for v in cols.values())
+rows = max(row_of_.values()) + 1
 H = Y0 + rows * (NH + VG) + 40
 d = Diagram(W, H)
 
@@ -67,16 +104,29 @@ if inside:
     bx, by = min(xs) - 22, 60
     bw, bh = max(xs) + NW + 22 - bx, max(ys) + NH + 26 - by
     d.boundary(bx, by, bw, bh, "b-region")
-    d.tab(bx + 16, by, min(bw - 32, 30 + 7.4 * len(m["system"]["name"])), m["system"]["name"])
+    tab_label = m["system"].get("boundary_label", m["system"]["name"])
+    d.tab(bx + 16, by, min(bw - 32, 34 + 7.2 * len(tab_label)), tab_label)
 
-# zones
-for z in m.get("zones", []):
-    mem = [n["id"] for n in m["nodes"] if n.get("zone") == z["id"]]
-    if not mem:
+# zones: outer first; a zone's box wraps its member nodes and its child zones (field "parent")
+PAD, TITLE = 12, 26
+boxes = {}
+def zbox(zid):
+    if zid in boxes:
+        return boxes[zid]
+    rects = [(pos[n["id"]][0], pos[n["id"]][1], pos[n["id"]][0] + NW, pos[n["id"]][1] + NH) for n in m["nodes"] if n.get("zone") == zid]
+    rects += [zbox(c) for c in zones if zones[c].get("parent") == zid and zbox(c)]
+    if not rects:
+        boxes[zid] = None
+        return None
+    boxes[zid] = (min(r[0] for r in rects) - PAD, min(r[1] for r in rects) - PAD - TITLE,
+                  max(r[2] for r in rects) + PAD, max(r[3] for r in rects) + PAD)
+    return boxes[zid]
+for zid in sorted(zones, key=zdepth):
+    b_ = zbox(zid)
+    if not b_:
         continue
-    xs = [pos[i][0] for i in mem]; ys = [pos[i][1] for i in mem]
-    zx, zy = min(xs) - 12, min(ys) - 32
-    d.boundary(zx, zy, max(xs) + NW + 12 - zx, max(ys) + NH + 12 - zy, "b-vnet", z["name"], ty=zy + 18)
+    z = zones[zid]
+    d.boundary(b_[0], b_[1], b_[2] - b_[0], b_[3] - b_[1], ZONE_CLS.get(z.get("style", "vpc"), "b-vnet"), z["name"], ty=b_[1] + 18)
 
 # ports: spread the flows that leave / enter each side of a node along its height
 sides = {}
@@ -145,9 +195,13 @@ for f in m.get("flows", []):
 # nodes on top of the lines, badges last
 for n in m["nodes"]:
     x, y, _ = pos[n["id"]]
-    cls, icls, icon = STYLE.get(n.get("style", n["kind"]), STYLE["app"])
+    look = n.get("style", n["kind"])
+    cls, icls, icon = STYLE.get(look, STYLE["app"])
+    ic = n.get("icon", icon)
+    if look != "external":
+        icls = ICON_CLS.get(ic, icls)
     sub = n.get("tech") or n.get("note")
-    d.node(x, y, NW, NH, n.get("icon", icon), n["name"], sub, cls=cls, icon_cls=f"ic {icls}" if icls != "ic" else "ic")
+    d.node(x, y, NW, NH, ic, n["name"], sub, cls=cls, icon_cls=f"ic {icls}" if icls != "ic" else "ic")
 for fid, kind, bx_, by_, _ in flows:
     d.badge(fid, bx_, by_, kind)
 

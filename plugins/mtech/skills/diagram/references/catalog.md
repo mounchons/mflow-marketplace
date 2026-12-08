@@ -5,7 +5,7 @@ Pick by the reader's question, not by habit. One diagram, one question. Engine: 
 | Diagram | Answers | Best for | Engine | From the model | Recipe and pitfalls |
 |---|---|---|---|---|---|
 | System context | Who uses the system and which other systems does it talk to? | customer, executive | M `context` | actors, externals, flows (internals collapse to one box) | One box for the system; at most ~10 neighbours; labels say what is exchanged, not the protocol only |
-| Architecture (containers) | What are the parts, where do they run, how does data move? | everyone | L (presentation), M `containers` (quick look) | nodes, zones, flows | Numbered arrows + numbered list; split when over ~14 nodes; zones show trust boundaries |
+| Architecture (containers) | What are the parts, where do they run, how does data move? | everyone | L (presentation), M `containers` (quick look) | nodes, zones, flows | Numbered arrows + numbered list; split when over ~14 nodes; zones show trust boundaries (VPC with app / data subnets, styled as in style.md) |
 | Component | What is inside one app (modules, layers)? | developers | M flowchart by hand or H | a model file for that app | Only for the app being changed; name modules as the code does |
 | Deployment / network | Which servers, subnets, regions, accounts; what is public? | ops, security | H (cloud-architecture style) or L with zones | nodes with `zone`, network flows | Show the internet entry, private subnets, egress IP; cloud-specific sizes in notes |
 | Request / data flow | What happens, in order, for one kind of request? | developers, ops | L or H with numbered flows | flows filtered to one story | Number in time order; one colour per meaning (see style) |

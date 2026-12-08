@@ -106,17 +106,17 @@ A radio button list drawn as buttons, for one choice among a few: every option i
 
 Checkboxes drawn like `ChoiceButtons`: the same buttons, with a square box where a radio has a ring. Round means pick one, square means tick any number. Pages use it only through `FormField` type `multiselect` (a list) and `checkbox` (one yes or no).
 
-- **List:** a `multiselect` whose options are fixed or rarely change (days, document types, channels): at most 10 in a form, at most 5 in `FilterPanel`. More, or a list that grows with the data, is `SearchSelect`. Never a `<select multiple>`.
+- **List:** a `multiselect` whose options are fixed or rarely change (days, document types, channels): at most 10 in a form, at most 5 in `FilterPanel`. More, or a list that grows with the data, is `SearchSelect`, and so is every `multiselect` in a header search row or inside a table row, where there is no room for buttons. Never a `<select multiple>`.
 - **Looks:** the three of `ChoiceButtons` (`buttons`, `status`, `cards`), picked by the same rules.
 - **Nothing ticked** means none in a form and all in a filter, so there is no "ทั้งหมด" or "ไม่ระบุ" box. A required list needs at least one ticked.
 - **One checkbox:** a single button whose text says what a tick means ("ยกเว้นภาษีมูลค่าเพิ่ม"), with no label above it; a sentence wraps inside the button, and a description goes in a `<small>` under the text. It is saved with the form. A `switch` keeps its track and is for a setting that takes effect at once.
-- **Without a button:** a table's row and select-all boxes, a permission grid, a checkbox in a table row and the options of a `SearchSelect` multiselect are the box alone (`.app-check`), 16px, each with an `aria-label` unless its option or label already names it. Select-all shows a dash when only some rows are ticked. On touch screens the cell or the label around the box is the tap area.
+- **Without a button:** a table's row and select-all boxes, a permission grid, a checkbox in a table row and the options of a `SearchSelect` multiselect are the box alone (`.app-check`), 16px, each with an `aria-label` unless its option or label already names it. Where a table has a select-all box, it shows a dash when only some rows are ticked. On touch screens the cell or the label around the box is the tap area.
 - **Markup:** that of `ChoiceButtons` with a real `<input type="checkbox">` per option, all with one name; a single checkbox sits in a `<div class="app-choice">`, without `<fieldset>` and `<legend>`. Each box is a Tab stop and Space ticks it. No `<div role="checkbox">`.
 - **Binding and validation:** an unticked box sends nothing, so the server reads a missing list as empty and a missing single value as false (`asp-for` adds the hidden `false` itself). The browser's `required` cannot say "at least one of these": `FormField` checks it, and the server checks it again, as it does a box that must be ticked.
 - **Room:** as for `ChoiceButtons`; a list of 4 or more takes the whole row of the form grid, and in `FilterPanel` a list of 4 or 5 takes two cells.
 - **States:** none, some and all ticked, hover, focus, invalid (the message under the group; focus goes to the first box), disabled (the whole list or one option), and read-only, which looks disabled and sends one hidden input per ticked value. A ticked value that is no longer offered stays until the user unticks it.
 - **Narrow:** as for `ChoiceButtons`.
-- **Style guide:** each look in each state, a checkbox list beside a radio list, one checkbox with and without a description, and a table with select-all at none, some and all.
+- **Style guide:** each look in each state, a checkbox list beside a radio list, one checkbox with and without a description, and the box alone unticked, ticked, with the dash and disabled.
 - **Look:** house-style.md "Checkboxes", in `app.css`. Pages write the markup; only the "at least one" check and the select-all dash need a script.
 
 ## SearchSelect

@@ -317,7 +317,7 @@ A choice of one among a list of at most {shell.choice_max} options that is fixed
 - **THEN** nothing is sent, and the error shows under the buttons
 
 ### Requirement: Tick several of a few options
-A choice of any number among a list that is fixed or rarely changes SHALL show every option as a checkbox button: at most {shell.select_max} options in a form and at most {shell.choice_max} in a filter panel. A longer list, or one that grows with the data, SHALL be a dropdown list with a search box. The checkbox buttons SHALL look like the radio buttons with a square box in place of the ring. Nothing ticked SHALL mean none in a form and all in a filter. A required list SHALL need at least one tick, checked in the browser and again on the server. (SHELL-D14)
+A choice of any number among a list that is fixed or rarely changes SHALL show every option as a checkbox button: at most {shell.select_max} options in a form and at most {shell.choice_max} in a filter panel. A longer list, one that grows with the data, and one in a header search row or inside a table row SHALL be a dropdown list with a search box. The checkbox buttons SHALL look like the radio buttons with a square box in place of the ring. Nothing ticked SHALL mean none in a form and all in a filter. A required list SHALL need at least one tick, checked in the browser and again on the server. (SHELL-D14)
 
 #### Scenario: Seven days in a form
 - **WHEN** a form has a field for the delivery days with 7 options, and Monday and Friday are ticked and saved

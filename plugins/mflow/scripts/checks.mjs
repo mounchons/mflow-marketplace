@@ -640,11 +640,15 @@ function fixRange(dir) {
   return { from, to, files };
 }
 
-/** The commit a record may differ from in documents only: the newest fix it holds, or the pinned commit. */
+/**
+ * The commit a record may differ from in documents only: the newest fix it holds, or the pinned commit. Newest by the
+ * branch's history, not the checklist: a fix that was blocked may end after ones listed below it (BanchiDesk 2026-12-07:
+ * F26 ended after F29, and 18 E2E records were refused).
+ */
 function recordBase(dir, b, commit) {
   const ends = b.jobs.filter((j) => j.kind === "fix" && j.state === "done").map((j) => rangeOf(j)?.[2]).filter(Boolean);
-  for (const end of ends.reverse()) if (git(dir, ["merge-base", "--is-ancestor", end, commit]).ok) return end;
-  return b.pinned;
+  const holds = (a, of) => git(dir, ["merge-base", "--is-ancestor", a, of]).ok;
+  return ends.filter((end) => holds(end, commit)).reduce((newest, end) => (newest && !holds(newest, end) ? newest : end), null) || b.pinned;
 }
 
 function checkRecordCommit(dir, b, rec, rel) {

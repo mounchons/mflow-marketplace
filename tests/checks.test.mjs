@@ -269,6 +269,33 @@ test("a failing suite starts a fix; reviews and E2E wait; after the fix's since 
   assert.equal(row.test, sRel, "Test of the row points at the run after the fix");
 });
 
+test("a record is compared with the fix that ended last, also when the checklist lists it before another", needsGit, () => {
+  repo({ parts: false });
+  merge("add-a");
+  merge("add-b");
+  ok(checks(["sync"]));
+  passTest();
+  for (const id of ["R1", "R2"]) {
+    const r = ok(checks(["next", "--as", "claude", "--job", id]));
+    ok(checks(["done", id, "--report", reviewReport(r.dir, r.job.target, "changes-requested")]));
+  }
+  for (const [id, file] of [["F2", "src/add-b.cs"], ["F1", "src/add-a.cs"]]) {
+    const f = ok(checks(["next", "--as", "claude", "--job", id]));
+    fixCommit(f.dir, file);
+    ok(checks(["done", id]));
+  }
+  const s = passTest("claude", { scope: "since abc1234", job: "S1", name: "since" });
+  assert.equal(s.d.job.state, "done");
+  const r = ok(checks(["next", "--as", "claude", "--job", "R1.2"]));
+  ok(checks(["done", "R1.2", "--report", reviewReport(r.dir, "add-a", "changes-requested", { n: "-2" })]));
+  const f3 = ok(checks(["next", "--as", "claude", "--job", "F3"]));
+  fixCommit(f3.dir, "src/add-a.cs", "fixed again\n");
+  ok(checks(["done", "F3"]));
+  const s2 = ok(checks(["next", "--as", "claude", "--job", "S2"]));
+  fixCommit(s2.dir, "src/add-b.cs", "outside any job\n");
+  assert.match(checks(["done", "S2", "--record", record(s2.dir, "outside", { scope: "since abc1234" })]).stderr, /changes src\/add-b\.cs after the last fix/);
+});
+
 test("a review's verdict goes into its row; block keeps a job for the user", needsGit, () => {
   repo({ parts: false });
   merge("add-a");

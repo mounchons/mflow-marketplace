@@ -1,7 +1,8 @@
 // Packaging and release checks for the mtech plugin: the version reads the same in the manifest, the
 // marketplace and the README; every skill is user-invoked; every file a skill links or names under the
-// plugin root ships with the plugin; the example cost spec only uses assumption keys it defines; and no
-// file carries a credential-looking value. Static checks only (Node, no Python needed).
+// plugin root ships with the plugin; the shared drawing kit lives once at the plugin root; the example cost
+// spec and system models are consistent; and no file carries a credential-looking value. Static checks only
+// (Node, no Python needed).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -58,10 +59,11 @@ test("every plugin-root path and relative link in the skills exists", () => {
       if (/^(https?:|mailto:)/.test(m[1])) continue;
       if (!fs.existsSync(path.join(PLUGIN, path.dirname(rel), m[1]))) missing.push(`${rel}: (${m[1]})`);
     }
-    // bare `scripts/x`, `references/x`, `examples/x`, `assets/x` mentions resolve inside the skill folder
+    // bare `scripts/x`, `references/x`, `examples/x`, `assets/x` mentions resolve inside the skill folder,
+    // or at the plugin root for the shared drawing kit (scripts/, assets/)
     const skillDir = rel.split("/").slice(0, 2).join("/");
     for (const m of body.matchAll(/`((?:scripts|references|examples|assets)\/[A-Za-z0-9_.-]+\.[a-z]+)`/g)) {
-      if (!fs.existsSync(path.join(PLUGIN, skillDir, m[1]))) missing.push(`${rel}: \`${m[1]}\``);
+      if (!fs.existsSync(path.join(PLUGIN, skillDir, m[1])) && !fs.existsSync(path.join(PLUGIN, m[1]))) missing.push(`${rel}: \`${m[1]}\``);
     }
   }
   assert.deepEqual(missing, []);
@@ -96,7 +98,7 @@ test("no file carries a credential-looking value", () => {
 });
 
 test("every Python script stops on Python older than 3.10 and prints UTF-8 on Windows", () => {
-  const scripts = files.filter((f) => /^skills\/[^/]+\/scripts\/[^/]+\.py$/.test(f));
+  const scripts = files.filter((f) => /^(skills\/[^/]+\/)?scripts\/[^/]+\.py$/.test(f));
   assert.ok(scripts.length > 0);
   for (const rel of scripts) {
     const src = fs.readFileSync(path.join(PLUGIN, rel), "utf8");
@@ -109,5 +111,57 @@ test("every Python script stops on Python older than 3.10 and prints UTF-8 on Wi
   for (const skill of skills) {
     const md = read(`plugins/mtech/skills/${skill}/SKILL.md`);
     if (/python3/.test(md)) assert.match(md, /Python 3\.10 or newer/, `${skill}: names the minimum Python`);
+  }
+});
+
+test("the shared drawing kit ships at the plugin root and every skill that draws points at it", () => {
+  for (const f of ["scripts/svgkit.py", "scripts/export_svg.py", "scripts/shot.js", "scripts/model_to_mermaid.py",
+    "scripts/model_to_svg.py", "scripts/diagram_book.py", "assets/base.css", "assets/icons.svg",
+    "assets/mermaid-light.json", "assets/mermaid-dark.json"]) {
+    assert.ok(fs.existsSync(path.join(PLUGIN, f)), f);
+  }
+  for (const skill of skills) {
+    assert.ok(!fs.existsSync(path.join(PLUGIN, "skills", skill, "scripts", "svgkit.py")), `${skill}: no private copy of svgkit`);
+  }
+  assert.match(read("plugins/mtech/scripts/svgkit.py"), /os\.path\.join\(HERE, "\.\.", "assets"\)/, "svgkit reads the plugin's assets folder");
+  assert.match(read("plugins/mtech/scripts/diagram_book.py"), /mermaid@\d+\.\d+\.\d+\//, "Mermaid script pinned to an exact version");
+  for (const mode of ["light", "dark"]) {
+    const t = JSON.parse(read(`plugins/mtech/assets/mermaid-${mode}.json`));
+    assert.equal(t.theme, "base", `${mode}: base theme`);
+    assert.equal(t.themeVariables.darkMode, mode === "dark", `${mode}: darkMode flag`);
+    assert.match(t.themeVariables.fontFamily, /Thai/, `${mode}: Thai-capable font first`);
+  }
+});
+
+test("the example system models are consistent", () => {
+  for (const name of ["model.example.json", "logging.model.json"]) {
+    const m = JSON.parse(read(`plugins/mtech/skills/diagram/examples/${name}`));
+    const layers = new Set(m.layers ?? ["actor", "edge", "app", "data", "external"]);
+    const zones = new Set((m.zones ?? []).map((z) => z.id));
+    const ids = new Set(m.nodes.map((n) => n.id));
+    assert.equal(ids.size, m.nodes.length, `${name}: unique node ids`);
+    for (const n of m.nodes) {
+      assert.ok(layers.has(n.kind), `${name}: ${n.id} kind ${n.kind} is a layer`);
+      if (n.zone) assert.ok(zones.has(n.zone), `${name}: ${n.id} zone declared`);
+      if (n.chips) assert.ok(n.chips.every((c) => typeof c === "string" && c.length > 0), `${name}: ${n.id} chips are labels`);
+      if (n.tiles) assert.ok(n.tiles.every((x) => x.name && (!x.icon || /^[a-z]+$/.test(x.icon))), `${name}: ${n.id} tiles have a name`);
+    }
+    for (const z of m.zones ?? []) {
+      assert.ok(["vpc", "public", "app", "data", "endpoint", "egress", "account", "plain", undefined].includes(z.style), `${name}: zone ${z.id} style`);
+      if (z.parent) assert.ok(zones.has(z.parent), `${name}: zone ${z.id} parent declared`);
+    }
+    const flowIds = new Set();
+    for (const f of m.flows) {
+      assert.ok(ids.has(f.from) && ids.has(f.to), `${name}: flow ${f.id} ends are nodes`);
+      assert.ok(!flowIds.has(f.id), `${name}: flow ${f.id} unique`);
+      flowIds.add(f.id);
+      assert.ok(["req", "async", "ops", "auth", "trans", "alert", "query"].includes(f.kind ?? "req"), `${name}: flow ${f.id} kind`);
+      assert.ok(f.text, `${name}: flow ${f.id} has text`);
+    }
+    for (const sc of m.scenarios ?? []) {
+      for (const st of sc.steps) for (const p of [st.from, st.to, ...(st.over ?? [])].filter(Boolean)) assert.ok(ids.has(p), `${name}: ${sc.id} uses node ${p}`);
+    }
+    const ents = new Set((m.entities ?? []).map((e) => e.id));
+    for (const r of m.relations ?? []) assert.ok(ents.has(r.from) && ents.has(r.to), `${name}: relation ${r.from}-${r.to}`);
   }
 });

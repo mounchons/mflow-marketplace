@@ -31,9 +31,9 @@
     },
     {
       "name": "mtech",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "./plugins/mtech",
-      "description": "Technical studies: /mtech:cloud-architecture reads a legacy system and delivers a cloud modernization proposal with official AWS / Azure / GCP prices, a formula-driven cost workbook, SVG / HTML diagrams and an install, test and handover plan."
+      "description": "Technical studies: /mtech:cloud-architecture turns a legacy system into a costed cloud modernization proposal (official AWS / Azure / GCP prices, cost workbook, diagrams, install plan); /mtech:diagram explains a system from requirements, code or notes with a consistent set of Mermaid / SVG diagrams and an HTML diagram book."
     },
     {
       "name": "mclip",

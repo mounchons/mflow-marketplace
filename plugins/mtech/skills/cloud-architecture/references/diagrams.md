@@ -29,9 +29,9 @@ At 12–13.5 px, Latin and Thai average ~7 px per character. A 200 px node holds
 
 ```bash
 python3 <generator>.py out/page.html
-node scripts/shot.js page out/page.html out/check      # light / dark figure + full page + phone; prints scrollWidth
-python3 scripts/export_svg.py out/page.html out/page.svg
-node scripts/shot.js svg out/page.svg out/page.png <W> <H> 2
+node "${CLAUDE_PLUGIN_ROOT}/scripts/shot.js" page out/page.html out/check      # light / dark figure + full page + phone; prints scrollWidth
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/export_svg.py" out/page.html out/page.svg
+node "${CLAUDE_PLUGIN_ROOT}/scripts/shot.js" svg out/page.svg out/page.png <W> <H> 2
 ```
 
 Look at the light and dark screenshots: no text overlapping boxes or lines, no label crossing a boundary, every badge number readable, totals equal to the workbook. `scrollWidth` must equal the viewport for the phone run (the SVG scrolls inside its own container). Fix and re-run once; then publish.

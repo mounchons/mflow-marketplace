@@ -2,7 +2,7 @@
 
 Usage (from a generator script):
 
-    import sys; sys.path.insert(0, "<skill>/scripts")
+    import sys; sys.path.insert(0, "<plugin>/scripts")   # ${CLAUDE_PLUGIN_ROOT}/scripts
     from svgkit import Diagram, page, write
     d = Diagram(1200, 640)
     d.boundary(20, 40, 800, 560, "b-region", None)

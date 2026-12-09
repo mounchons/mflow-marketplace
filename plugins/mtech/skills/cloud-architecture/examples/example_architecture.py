@@ -10,8 +10,8 @@ Layout rule used here: users left → edge → region box (VPC inside, managed s
 import os
 import sys
 
-# when copied into a project, point this at the plugin: <plugin>/skills/cloud-architecture/scripts
-SCRIPTS = os.environ.get("SVGKIT_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts")
+# when copied into a project, point this at the plugin: <plugin>/scripts
+SCRIPTS = os.environ.get("SVGKIT_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "scripts")
 sys.path.insert(0, SCRIPTS)
 from svgkit import Diagram, page, table, write  # noqa: E402
 

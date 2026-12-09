@@ -1,0 +1,496 @@
+{
+  "system": {
+    "id": "fixit",
+    "name": "FixIt ระบบแจ้งซ่อมอาคาร",
+    "summary": "ผู้เช่าแจ้งซ่อมพร้อมรูปผ่านแอป เจ้าหน้าที่มอบหมายช่าง ช่างอัปเดตงานจากมือถือ ระบบแจ้งสถานะทาง LINE และส่งค่าใช้จ่ายเข้าระบบบัญชีทุกคืน",
+    "cloud": "aws",
+    "sources": [
+      "requirement-v2.docx (ตัวอย่าง)",
+      "ประชุม 3 ธ.ค. 2026 (ตัวอย่าง)"
+    ],
+    "boundary_label": "AWS Region · ap-southeast-7 · Bangkok"
+  },
+  "layers": [
+    "actor",
+    "edge",
+    "app",
+    "data",
+    "external"
+  ],
+  "zones": [
+    {
+      "id": "vpc",
+      "name": "VPC · 10.20.0.0/16",
+      "style": "vpc"
+    },
+    {
+      "id": "app-sn",
+      "name": "private app subnets · 2 AZ",
+      "style": "app",
+      "parent": "vpc"
+    },
+    {
+      "id": "data-sn",
+      "name": "private data subnets",
+      "style": "data",
+      "parent": "vpc"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "tenant",
+      "name": "ผู้เช่า",
+      "kind": "actor",
+      "icon": "phone",
+      "note": "แอปมือถือ"
+    },
+    {
+      "id": "staff",
+      "name": "เจ้าหน้าที่อาคาร",
+      "kind": "actor",
+      "icon": "user",
+      "note": "เว็บหลังบ้าน"
+    },
+    {
+      "id": "tech",
+      "name": "ช่างซ่อม",
+      "kind": "actor",
+      "icon": "phone",
+      "note": "แอปช่าง"
+    },
+    {
+      "id": "edge",
+      "name": "CloudFront + WAF",
+      "kind": "edge",
+      "icon": "globe",
+      "note": "HTTPS จุดเดียว"
+    },
+    {
+      "id": "web",
+      "name": "เว็บหลังบ้าน",
+      "kind": "app",
+      "icon": "server",
+      "tech": "ASP.NET Core",
+      "zone": "app-sn",
+      "chips": [
+        "web (ASP.NET)",
+        "report"
+      ]
+    },
+    {
+      "id": "api",
+      "name": "Mobile API",
+      "kind": "app",
+      "icon": "server",
+      "tech": ".NET 9",
+      "zone": "app-sn",
+      "chips": [
+        "mobile-api",
+        "upload-url",
+        "auth",
+        "health"
+      ]
+    },
+    {
+      "id": "worker",
+      "name": "Notification worker",
+      "kind": "app",
+      "icon": "fn",
+      "tech": "background job",
+      "zone": "app-sn"
+    },
+    {
+      "id": "db",
+      "name": "PostgreSQL",
+      "kind": "data",
+      "icon": "db",
+      "tech": "RDS",
+      "zone": "data-sn"
+    },
+    {
+      "id": "queue",
+      "name": "คิวงานแจ้งเตือน",
+      "kind": "data",
+      "icon": "box",
+      "tech": "SQS"
+    },
+    {
+      "id": "files",
+      "name": "รูปงานซ่อม",
+      "kind": "data",
+      "icon": "blob",
+      "tech": "S3"
+    },
+    {
+      "id": "line",
+      "name": "LINE OA",
+      "kind": "external",
+      "icon": "partner"
+    },
+    {
+      "id": "erp",
+      "name": "ระบบบัญชี (ERP)",
+      "kind": "external",
+      "icon": "partner",
+      "note": "รับไฟล์ทุกคืน"
+    },
+    {
+      "id": "shared",
+      "name": "Shared services",
+      "kind": "data",
+      "icon": "box",
+      "note": "ใช้ร่วมทุก service",
+      "tiles": [
+        {
+          "icon": "chart",
+          "name": "CloudWatch",
+          "note": "log · alarm"
+        },
+        {
+          "icon": "vault",
+          "name": "Secrets",
+          "note": "รหัสผ่าน · key"
+        },
+        {
+          "icon": "shield",
+          "name": "GuardDuty",
+          "note": "ตรวจภัย"
+        },
+        {
+          "icon": "backup",
+          "name": "AWS Backup",
+          "note": "snapshot"
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": 1,
+      "from": "tenant",
+      "to": "edge",
+      "label": "HTTPS",
+      "kind": "req",
+      "text": "ผู้เช่าแจ้งซ่อมพร้อมรูปผ่านแอป"
+    },
+    {
+      "id": 2,
+      "from": "edge",
+      "to": "api",
+      "label": "/api/*",
+      "kind": "req",
+      "text": "CloudFront ส่ง request ไปที่ Mobile API"
+    },
+    {
+      "id": 3,
+      "from": "api",
+      "to": "files",
+      "label": "presigned URL",
+      "kind": "async",
+      "text": "แอปอัปโหลดรูปตรงเข้า S3 ด้วย presigned URL"
+    },
+    {
+      "id": 4,
+      "from": "api",
+      "to": "db",
+      "label": "SQL",
+      "kind": "req",
+      "text": "บันทึกงานซ่อม สถานะ New"
+    },
+    {
+      "id": 5,
+      "from": "staff",
+      "to": "edge",
+      "label": "HTTPS",
+      "kind": "req",
+      "text": "เจ้าหน้าที่เปิดเว็บหลังบ้านเพื่อมอบหมายช่าง"
+    },
+    {
+      "id": 6,
+      "from": "edge",
+      "to": "web",
+      "label": "/*",
+      "kind": "req",
+      "text": "CloudFront ส่ง request ไปที่เว็บหลังบ้าน"
+    },
+    {
+      "id": 7,
+      "from": "web",
+      "to": "db",
+      "label": "SQL",
+      "kind": "req",
+      "text": "เว็บอ่านและอัปเดตงาน"
+    },
+    {
+      "id": 8,
+      "from": "api",
+      "to": "queue",
+      "label": "event",
+      "kind": "async",
+      "text": "เมื่อสถานะเปลี่ยน API ส่ง event เข้าคิว"
+    },
+    {
+      "id": 9,
+      "from": "queue",
+      "to": "worker",
+      "label": "poll",
+      "kind": "async",
+      "text": "worker ดึง event จากคิว"
+    },
+    {
+      "id": 10,
+      "from": "worker",
+      "to": "line",
+      "label": "Messaging API",
+      "kind": "async",
+      "text": "worker แจ้งสถานะให้ผู้เช่าทาง LINE"
+    },
+    {
+      "id": 11,
+      "from": "tech",
+      "to": "edge",
+      "label": "HTTPS",
+      "kind": "req",
+      "text": "ช่างอัปเดตงานและปิดงานจากแอป"
+    },
+    {
+      "id": 12,
+      "from": "worker",
+      "to": "erp",
+      "label": "SFTP ทุกคืน",
+      "kind": "async",
+      "text": "ทุกคืน 01:00 ส่งค่าใช้จ่ายงานที่ปิดแล้วเข้าระบบบัญชี"
+    },
+    {
+      "id": 13,
+      "from": "api",
+      "to": "shared",
+      "label": "JSON log",
+      "kind": "ops",
+      "text": "ทุก service ส่ง log แบบ JSON มี TraceId และ alarm แจ้งทีมดูแล"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "report-to-close",
+      "name": "แจ้งซ่อมจนปิดงาน",
+      "steps": [
+        {
+          "from": "tenant",
+          "to": "api",
+          "msg": "ขอ presigned URL สำหรับรูป"
+        },
+        {
+          "from": "api",
+          "to": "tenant",
+          "msg": "URL อายุ 10 นาที",
+          "reply": true
+        },
+        {
+          "from": "tenant",
+          "to": "files",
+          "msg": "PUT รูป (ตรงเข้า S3)"
+        },
+        {
+          "from": "tenant",
+          "to": "api",
+          "msg": "POST /requests พร้อม key ของรูป"
+        },
+        {
+          "from": "api",
+          "to": "db",
+          "msg": "INSERT งาน สถานะ New"
+        },
+        {
+          "from": "api",
+          "to": "queue",
+          "msg": "RequestCreated",
+          "async": true
+        },
+        {
+          "note": "เจ้าหน้าที่มอบหมายช่างในเว็บหลังบ้าน",
+          "over": [
+            "staff",
+            "web"
+          ]
+        },
+        {
+          "from": "staff",
+          "to": "web",
+          "msg": "มอบหมายช่าง"
+        },
+        {
+          "from": "web",
+          "to": "db",
+          "msg": "UPDATE สถานะ Assigned"
+        },
+        {
+          "from": "queue",
+          "to": "worker",
+          "msg": "RequestAssigned",
+          "async": true
+        },
+        {
+          "from": "worker",
+          "to": "line",
+          "msg": "แจ้งผู้เช่า: มอบหมายช่างแล้ว",
+          "async": true
+        },
+        {
+          "from": "tech",
+          "to": "api",
+          "msg": "ปิดงาน + รูปหลังซ่อม"
+        },
+        {
+          "from": "api",
+          "to": "db",
+          "msg": "UPDATE สถานะ Done"
+        }
+      ]
+    }
+  ],
+  "states": [
+    {
+      "id": "request",
+      "name": "สถานะงานซ่อม",
+      "labels": {
+        "New": "ใหม่",
+        "Assigned": "มอบหมายแล้ว",
+        "InProgress": "กำลังซ่อม",
+        "Waiting": "รออะไหล่",
+        "Done": "ซ่อมเสร็จ",
+        "Closed": "ปิดงาน",
+        "Cancelled": "ยกเลิก"
+      },
+      "initial": "New",
+      "final": [
+        "Closed",
+        "Cancelled"
+      ],
+      "transitions": [
+        {
+          "from": "New",
+          "to": "Assigned",
+          "on": "เจ้าหน้าที่มอบหมายช่าง"
+        },
+        {
+          "from": "New",
+          "to": "Cancelled",
+          "on": "ผู้เช่ายกเลิก"
+        },
+        {
+          "from": "Assigned",
+          "to": "InProgress",
+          "on": "ช่างรับงาน"
+        },
+        {
+          "from": "InProgress",
+          "to": "Waiting",
+          "on": "ต้องสั่งอะไหล่"
+        },
+        {
+          "from": "Waiting",
+          "to": "InProgress",
+          "on": "อะไหล่มาถึง"
+        },
+        {
+          "from": "InProgress",
+          "to": "Done",
+          "on": "ช่างปิดงาน"
+        },
+        {
+          "from": "Done",
+          "to": "Closed",
+          "on": "ผู้เช่ายืนยัน หรือครบ 3 วัน"
+        },
+        {
+          "from": "Done",
+          "to": "InProgress",
+          "on": "ผู้เช่าแจ้งว่ายังไม่หาย"
+        }
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "Tenant",
+      "name": "ผู้เช่า",
+      "fields": [
+        "uuid id PK",
+        "string name",
+        "string room",
+        "string line_user_id"
+      ]
+    },
+    {
+      "id": "Request",
+      "name": "งานซ่อม",
+      "fields": [
+        "uuid id PK",
+        "uuid tenant_id FK",
+        "uuid technician_id FK",
+        "string status",
+        "timestamp created_at"
+      ]
+    },
+    {
+      "id": "Technician",
+      "name": "ช่าง",
+      "fields": [
+        "uuid id PK",
+        "string name",
+        "string skill"
+      ]
+    },
+    {
+      "id": "Photo",
+      "name": "รูป",
+      "fields": [
+        "uuid id PK",
+        "uuid request_id FK",
+        "string s3_key",
+        "string stage"
+      ]
+    },
+    {
+      "id": "Cost",
+      "name": "ค่าใช้จ่าย",
+      "fields": [
+        "uuid id PK",
+        "uuid request_id FK",
+        "decimal amount",
+        "bool exported"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "from": "Tenant",
+      "to": "Request",
+      "card": "1-n",
+      "label": "แจ้ง"
+    },
+    {
+      "from": "Technician",
+      "to": "Request",
+      "card": "1-n",
+      "label": "รับผิดชอบ"
+    },
+    {
+      "from": "Request",
+      "to": "Photo",
+      "card": "1-n",
+      "label": "มี"
+    },
+    {
+      "from": "Request",
+      "to": "Cost",
+      "card": "1-n",
+      "label": "คิดเงิน"
+    }
+  ],
+  "questions": [
+    "ผู้เช่ายืนยันปิดงานเองได้ไหม หรือปิดอัตโนมัติเมื่อครบ 3 วันเท่านั้น",
+    "ระบบบัญชีรับไฟล์รูปแบบไหน และใครดูแลฝั่ง ERP"
+  ]
+}

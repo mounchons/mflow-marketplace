@@ -117,6 +117,7 @@ A task or change is done when its acceptance criteria are covered by tests that 
 | Analyses, designs and challenges from several AI tools (optional) | `docs/ai/analysis/`, `docs/ai/design/`, `docs/ai/challenge/` | `/mflow:analyze`, `/mflow:design`, `/mflow:challenge` |
 | How code is written here: the rules every tool follows and every review checks | `docs/standards/coding.md` (`STD-<nn>`) | Claude, from approved discussions and the user's word |
 | The user's design style for screens (layout, linking, lists, forms, master data, permissions, approvals); no folder means this project follows its own screens | `docs/style/` (`DST-PAT-<n> G<k>`), index `docs/style/README.md` | `/mflow:style` |
+| How the system reaches its servers: each environment's server (ssh alias), folder, commands and way back | `docs/deploy.md` (absent until the first deploy) | `/mflow:deploy` |
 | Where we are right now | `STATUS.md` | every session |
 | Proof that behaviour works | the tests folder of the approved code-structure doc (`src/tests/` by default, never inside an app or layer project); UI unit and E2E tests where `## Stack` says | test projects |
 

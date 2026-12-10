@@ -18,20 +18,26 @@ Two environments on one server use their own folder, their own compose project n
 
 ## Method
 
-<!-- The exact commands, in order. <alias>, <folder> and <env> come from the row above; <commit> is the commit going out. -->
+Build the images on the machine that deploys, copy the images to the server, start them there. The server builds nothing and holds no source code: only the images, the compose file and its environment file.
 
-1. Pack the commit: `git archive --format=tar.gz -o .git/mflow/deploy-<env>.tar.gz <commit>`
-2. Copy it: `scp .git/mflow/deploy-<env>.tar.gz <alias>:<folder>/release.tar.gz`
-3. Unpack and start: `ssh <alias> "cd <folder> && tar -xzf release.tar.gz && rm release.tar.gz && docker compose -p <project>-<env> -f deploy/compose.yml --env-file deploy/.env up -d --build"`
-4. Record it: `ssh <alias> "printf '%s\n' '<commit> <ref> <UTC time>' > <folder>/DEPLOYED"`
+<!-- The exact commands, in order. <alias>, <folder> and <env> come from the row above; <commit> is the commit going out and <tag> its short hash. -->
 
-A file removed from the repository stays in the folder on the server until someone removes it there; the images are built from what the Dockerfiles copy, so it does not reach the running system.
+Images built here: TODO (`<project>-api`, `<project>-web`, …; each has `image: <name>:${TAG:-dev}` in `deploy/compose.yml`). Server processor: TODO (`linux/amd64` or `linux/arm64`).
 
-Database migrations: TODO (how they run: at start by the app, or a command before step 3).
+1. Build from the commit: `TAG=<tag> docker compose -f deploy/compose.yml build`
+2. Save the images: `docker save -o .git/mflow/deploy-<env>-images.tar <images>:<tag>`
+3. Copy the images: `scp .git/mflow/deploy-<env>-images.tar <alias>:<folder>/images.tar`
+4. Load them: `ssh <alias> "docker load -i <folder>/images.tar && rm <folder>/images.tar"`
+5. Copy the compose file: `scp deploy/compose.yml <alias>:<folder>/compose.yml` (other files the server needs: TODO)
+6. Check the environment file before anything starts: every variable name in `deploy/.env.example` is in `<folder>/.env` on the server (names only). Missing file or name: stop, and set it on the server first.
+7. Start: `ssh <alias> "cd <folder> && TAG=<tag> docker compose -p <project>-<env> -f compose.yml --env-file .env up -d"`
+8. Record it: `ssh <alias> "printf '%s\n' '<commit> <ref> <UTC time>' > <folder>/DEPLOYED"`
+
+Database migrations: TODO (how they run: at start by the app, or a command before step 7).
 
 ## Environment files
 
-The values live on the server only, in `<folder>/deploy/.env`, made once from `deploy/.env.example`. A deploy never overwrites, prints or copies that file.
+The values live on the server only, in `<folder>/.env`, made once from `deploy/.env.example`. A deploy never overwrites, prints or copies that file.
 
 | Variable | What it is | Differs per environment |
 |---|---|---|
@@ -39,7 +45,7 @@ The values live on the server only, in `<folder>/deploy/.env`, made once from `d
 
 ## Going back
 
-Deploy the commit that ran before: `/mflow:deploy <env> --ref <old commit>`. The commit running now is in `<folder>/DEPLOYED` on the server. A migration that already ran is not undone by this: TODO (how this project goes back on its data).
+Deploy the commit that ran before: `/mflow:deploy <env> --ref <old commit>`. Its images are still on the server, so nothing is built or copied again. The commit running now is in `<folder>/DEPLOYED` on the server. Old images are removed only on the user's word. A migration that already ran is not undone by this: TODO (how this project goes back on its data).
 
 ## Servers
 
@@ -47,4 +53,4 @@ Deploy the commit that ran before: `/mflow:deploy <env> --ref <old commit>`. The
 
 | Server (ssh alias) | Set up | Installed | Holds |
 |---|---|---|---|
-| `hostinger` | TODO | TODO: Docker and the compose plugin, folders | dev |
+| `hostinger` | TODO | TODO: Docker and the compose plugin, folders (no git, no build tools) | dev |

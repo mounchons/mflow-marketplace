@@ -24,6 +24,8 @@ test("the command takes dev, uat or pro, dev when nothing is named, and is typed
   assert.match(skill, /^argument-hint: "\[dev \| uat \| pro\] \[--to <server>\] \[--ref <commit or tag>\]"$/m);
   assert.match(skill, /`dev`, `uat`, `pro` \(`prod`, `production` mean `pro`\)\. No word: `dev`\./);
   assert.match(skill, /in any letter case/);
+  assert.match(skill, /A deploy starts only on the user's word: they typed this command, or answered `b\) push and deploy` to the push question/);
+  assert.match(skill, /It is never the step the work leads to: a finished change, a merge, a passing test or an unattended run does not start one, for any environment/);
 });
 
 test("the way of deploying is written into the project once, and the project's document wins", () => {
@@ -73,10 +75,36 @@ test("a server that is missing, changed or unreachable is asked about in one que
 test("a commit is deployed, never the working tree, and pro always asks first", () => {
   assert.match(skill, /Deploy a commit, never the working tree/);
   assert.match(skill, /`dev` and `uat` take `main` as pushed/);
-  assert.match(skill, /`pro` takes the commit `uat` runs now/);
+  assert.match(skill, /`pro` takes the commit `uat` runs now, read from `DEPLOYED` in `uat`'s folder on `uat`'s server/);
   assert.match(skill, /- `dev`: go on without asking\. The typed command is the yes\./);
   assert.match(skill, /- `pro`: always ask, in one line that names the server, the commit and the migrations between/);
   assert.match(skill, /No earlier yes covers `pro`, an unattended run included/);
+});
+
+test("the standard method builds the images here and copies them: the server builds nothing and holds no source", () => {
+  assert.match(skill, /build the images on this machine, copy the images to the server, and start them there\. The server builds nothing and holds no source code/);
+  assert.match(skill, /has an `image:` in the compose file whose tag is `\$\{TAG\}`/);
+  assert.match(skill, /Build in this checkout only when `HEAD` is the commit and `git status --porcelain` is empty; otherwise in a worktree of the commit/);
+  assert.match(skill, /A server of another processor than this machine/);
+  assert.match(template, /The server builds nothing and holds no source code: only the images, the compose file and its environment file/);
+  const marks = ["docker compose -f deploy/compose.yml build", "docker save -o .git/mflow/deploy-<env>-images.tar", "scp .git/mflow/deploy-<env>-images.tar <alias>:<folder>/images.tar", "docker load -i <folder>/images.tar", "scp deploy/compose.yml <alias>:<folder>/compose.yml", "names only", "--env-file .env up -d\"", "<folder>/DEPLOYED\""];
+  for (const [name, text] of [["SKILL.md", skill], ["assets/deploy.md", template]]) {
+    const method = text.slice(text.indexOf(name === "SKILL.md" ? "## 5. Deploy" : "## Method"));
+    const at = marks.map((m) => method.indexOf(m));
+    assert.ok(at.every((i) => i > 0), name + ": build, save, copy, load, compose file, environment file, start, record: " + at.join(","));
+    assert.deepEqual(at, [...at].sort((a, b) => a - b), name + ": in that order");
+    assert.doesNotMatch(method, /up -d --build/, name + ": the server never builds");
+    assert.doesNotMatch(method, /git archive|git clone|git pull/, name + ": no source goes to the server");
+  }
+  assert.match(skill, /The images of earlier commits stay on the server, so going back is step 7 with the old tag\. They are removed only on the user's word/);
+  assert.match(setup, /it needs Docker and the compose plugin, and no git, no source code and no build tools/);
+});
+
+test("a first deploy prepares the server even when the alias answers, and nothing starts before the environment file is checked", () => {
+  assert.match(skill, /Nothing there: the first deploy to this folder\. Before it, do step 5 of \[references\/server-setup\.md\]\(references\/server-setup\.md\) \("The server itself"\) even though the alias answers/);
+  assert.match(setup, /^## 5\. The server itself$/m);
+  assert.match(skill, /No file on the server yet \(the first deploy\): `scp deploy\/\.env\.example <alias>:<folder>\/\.env`, name the variables that need a value, and stop until the user says they are set/);
+  assert.match(skill, /a value is never asked for in the chat/);
 });
 
 test("a deploy keeps the server's data and secrets, and sends files as files", () => {
@@ -85,7 +113,6 @@ test("a deploy keeps the server's data and secrets, and sends files as files", (
   assert.match(skill, /Never `docker compose down -v`, never drop or reset a database, never delete the folder/);
   assert.match(skill, /A command that fails: stop there/);
   assert.doesNotMatch(template, /\| ssh/, "the method never pipes into ssh");
-  assert.match(template, /`git archive --format=tar\.gz -o \.git\/mflow\/deploy-<env>\.tar\.gz <commit>`/);
 });
 
 test("no address, key or secret ships with the command: a server is known by its ssh alias", () => {

@@ -476,11 +476,12 @@ docs/
 **นำระบบขึ้น server: `/mflow:deploy [dev | uat | pro] [--to <server>] [--ref <commit หรือ tag>]`** (0.79)
 - `dev` ให้ทีมลองงานของวัน, `uat` ให้ลูกค้าทดสอบ, `pro` ใช้งานจริง ไม่ระบุ = `dev`
 - วิธี deploy ของโปรเจกต์อยู่ใน `docs/deploy.md` ครั้งแรกคำสั่งเขียนไฟล์นี้ให้จากสิ่งที่โปรเจกต์มี (compose ใน `deploy/`, Dockerfile, วิธีที่ใช้อยู่เดิม) แล้ว commit ครั้งต่อไปทำตามไฟล์ อยากเปลี่ยนวิธีให้แก้ที่ไฟล์นี้
+- วิธีมาตรฐาน: build image ที่เครื่องนี้ (`docker compose build` โดย tag เป็น hash สั้นของ commit) → `docker save` เป็นไฟล์ → `scp` ขึ้น server → `docker load` → ก๊อป `compose.yml` → `docker compose up -d` บน server จึงไม่ต้อง build และไม่ต้องมี source code มีแค่ image, `compose.yml` และ `.env` โปรเจกต์ที่ deploy ด้วยวิธีอื่นอยู่แล้วใช้วิธีเดิม
 - server เขียนเป็นชื่อ ssh alias เท่านั้น `dev` เริ่มที่ `hostinger` ส่วน `uat` และ `pro` ยังว่าง คำสั่งจะถามเมื่อใช้ครั้งแรก IP, user และ key อยู่ใน `~/.ssh/config` ของแต่ละเครื่อง ไม่อยู่ในโปรเจกต์
 - เปลี่ยน server (`--to <server>` หรือพิมพ์ว่า "เปลี่ยน server"), environment ยังไม่มี server หรือเครื่องนี้ต่อ server ไม่ได้: คำสั่งถามหนึ่งข้อ แล้วสอนติดตั้งทีละขั้น (สร้าง key, ใส่ public key บน server, เพิ่ม `Host` ใน `~/.ssh/config`, ทดสอบ, ติดตั้ง Docker, สร้างโฟลเดอร์) โดยถามก่อนเขียนไฟล์ใน `~/.ssh` และก่อนติดตั้งอะไรบน server
 - deploy จาก commit เสมอ: `dev` และ `uat` ใช้ `main` ที่ push แล้ว, `pro` ใช้ commit ที่ `uat` รันอยู่ งานที่ยังไม่ commit ไม่ถูกส่งขึ้นไป
 - `dev` ทำเลยไม่ถาม, `uat` ถามเมื่อมี migration, `pro` ถามก่อนทุกครั้ง
-- ถอยกลับ: `/mflow:deploy <env> --ref <commit เดิม>` (commit ที่รันอยู่ดูได้จากไฟล์ `DEPLOYED` ในโฟลเดอร์บน server)
+- ถอยกลับ: `/mflow:deploy <env> --ref <commit เดิม>` image ของ commit เดิมยังอยู่บน server จึงไม่ต้อง build หรือก๊อปใหม่ (commit ที่รันอยู่ดูได้จากไฟล์ `DEPLOYED` ในโฟลเดอร์บน server)
 
 **ขอเปลี่ยนสิ่งที่อนุมัติหรือสร้างแล้ว: `/mflow:change-request <ข้อความคำขอ | @อีเมล>`**
 - Claude เทียบกับ spec ที่ archive แล้ว, หน้าจอที่อนุมัติแล้ว, เอกสาร discuss ที่อนุมัติแล้ว, vision, เอกสาร active และสรุปรีวิว แล้วจัดประเภทพร้อมอ้างหลักฐาน:

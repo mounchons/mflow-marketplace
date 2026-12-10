@@ -51,13 +51,16 @@ ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new <a
 
 ## 5. The server itself
 
-Read before changing anything: `ssh <alias> "docker --version; docker compose version; df -h /; free -m"`.
+Read before changing anything: `ssh <alias> "docker --version; docker compose version; uname -m; df -h /; free -m"`.
+
+The server only runs images built on the machine that deploys: it needs Docker and the compose plugin, and no git, no source code and no build tools.
 
 - Docker or the compose plugin missing: tell the user, and ask before installing (it changes their server): `ssh <alias> "curl -fsSL https://get.docker.com | sh"`, then check the two versions again.
 - The folder of each environment this server holds: `ssh <alias> "mkdir -p /opt/<project>-<env>"`.
-- The environment file: after the first copy of the code (step 5 of the command), `ssh <alias> "cd <folder> && cp -n deploy/.env.example deploy/.env"`, then the user sets the values on the server themselves (`ssh <alias>`, then an editor). Name the variables that have no default; never ask for a secret's value in the chat, and never write one from here.
+- The environment file is made by the deploy itself before anything starts (`deploy/.env.example` copied to `<folder>/.env` when the server has none).
+- The processor (`uname -m`: `x86_64` or `aarch64`) goes into the document: a machine of another processor builds the images for the server's. The user sets the values on the server themselves (`ssh <alias>`, then an editor). Tell them now which variables have no default; never ask for a secret's value in the chat, and never write one from here.
 - The ports the system answers on (80 and 443 for a web behind a proxy) are opened in the provider's firewall by the user. Say which ports the compose file publishes.
-- Disk under 5 GB free or memory under 1 GB: say so before the first build.
+- Disk under 5 GB free or memory under 1 GB: say so before the first deploy; each deploy adds the images of one more commit.
 
 ## 6. Record it in the project
 

@@ -14,6 +14,8 @@
 //   node pending.mjs status                       -> JSON: the rows with where each change ends and whether HEAD holds it, the rows done, archived changes missing from the list
 //   node pending.mjs range <change>               -> JSON: the commits and files of one change, for its review
 //   node pending.mjs add <change> --level <full|short|skip> [--why <text>] [--branch <name>] [--screens <list>] [--applied <YYYY-MM-DD>]
+//                                                 (a change built without OpenSpec: --branch is the change, a branch
+//                                                  merged with a merge commit, or its tip commit once deleted)
 //   node pending.mjs init [--since <YYYY-MM-DD>]  -> create the list, or set its Since date: archived changes from that date on that are not listed count as missing
 //   node pending.mjs tick-test <record>           -> Test for every open row the record's commit holds (a passing whole-suite or since run, clean tree)
 //   node pending.mjs tick-review <change> --report <path> --verdict <approve|changes-requested|none>
@@ -116,6 +118,31 @@ export function splitScreens(cell) {
   return out.map((p) => p.raw.replace(/`/g, "").trim()).filter(Boolean);
 }
 
+/**
+ * A branch's own work, for a row whose change has no OpenSpec folder: from where the branch left the trunk to its tip.
+ * Merged (HEAD holds the tip): the base is the merge-base with the first parent of the merge that took it in, so main's
+ * own commits merged into the branch on the way stay out. Not merged: the merge-base with HEAD. A branch that was
+ * fast-forwarded into the trunk left no merge, so where it started is unknown: not found, as before.
+ */
+function branchSpan(root, tip) {
+  const none = { end: null, start: null, base: null, landed: false };
+  const head = commitOf(root, "HEAD");
+  if (!head) return none;
+  const landed = isAncestor(root, tip, head);
+  let other = head;
+  if (landed) {
+    // The trunk's own commits after the tip, oldest last: the oldest is the merge that took the branch in.
+    const after = lines(git(root, ["rev-list", "--first-parent", "--ancestry-path", `${tip}..${head}`]));
+    const merge = after[after.length - 1];
+    if (!merge || !commitOf(root, `${merge}^2`)) return none;
+    other = commitOf(root, `${merge}^1`);
+  }
+  const base = other ? lines(git(root, ["merge-base", tip, other]))[0] : null;
+  if (!base || base === tip) return none;
+  const start = lines(git(root, ["rev-list", "--reverse", `${base}..${tip}`]))[0] || tip;
+  return { end: tip, start, base, landed };
+}
+
 const archiveGlob = (name) => `:(glob)openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-${name}/**`;
 const changePaths = (name) => [`openspec/changes/${name}`, archiveGlob(name)];
 
@@ -160,6 +187,9 @@ export function locate(root, name, branch) {
       end = lines(git(root, ["log", "-1", "--format=%H", tip, "--", ...paths]))[0] || null;
     }
     if (end && isAncestor(root, end, tip)) end = tip;
+    // A change built without OpenSpec (SkPlusCloud 2026-12-12: 28 feat/ and fix/ branches merged with no change
+    // folder): no commit touches its folder, so the branch its row names is the change.
+    if (!end) return branchSpan(root, tip);
   }
   if (!end) return { end: null, start: null, base: null, landed: false };
   const landed = isAncestor(root, end, commitOf(root, "HEAD") || "HEAD");
@@ -317,7 +347,7 @@ export function range(root, name) {
   const list = load(root);
   const row = list.rows.find((r) => r.change === name) || list.doneRows.find((r) => r.change === name);
   const at = locate(root, name, row?.branch);
-  if (!at.end) throw new Error(`range: no commit touches openspec/changes/${name}/ or its archive folder, here or on its branch`);
+  if (!at.end) throw new Error(`range: no commit touches openspec/changes/${name}/ or its archive folder, here or on its branch, and its row names no branch git still has that was merged with a merge commit`);
   const files = (git(root, ["diff", "--name-only", "--relative", "-z", at.base, at.end]) || "").split("\0").filter(Boolean);
   const commits = lines(git(root, ["log", "--max-count=200", "--format=%h %s", at.base === EMPTY_TREE ? at.end : `${at.base}..${at.end}`]));
   const folders = archiveFolders(root, name);

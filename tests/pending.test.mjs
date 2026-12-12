@@ -157,6 +157,55 @@ test("a proposal on main with its code on a branch is not landed until the merge
   assert.deepEqual(ok("range", "qux").codeFiles, ["src/qux.cs"]);
 });
 
+// SkPlusCloud 2026-12-12: 28 feat/ and fix/ branches merged with no OpenSpec change; their rows were never landed, so
+// no checks batch took them and no bot reviewed them.
+test("a row with no OpenSpec change is its branch: from where it left main to its tip, main's own commits left out", needsGit, () => {
+  p = project();
+  git(p, "init", "-q", "-b", "main");
+  commit("start", { "src/base.cs": "base\n" });
+  git(p, "checkout", "-q", "-b", "feat/users");
+  const first = commit("users page", { "src/users.cs": "users\n", "docs/ui/users.md": "# users\n" });
+  git(p, "checkout", "-q", "main");
+  commit("other work on main", { "src/other.cs": "other\n" });
+  git(p, "checkout", "-q", "feat/users");
+  git(p, "merge", "-q", "--no-ff", "-m", "Merge branch 'main' into feat/users", "main");
+  const tip = commit("users fix", { "src/users.cs": "users 2\n" });
+  git(p, "checkout", "-q", "main");
+  ok("add", "users", "--level", "full", "--branch", "feat/users");
+  let row = ok("status").rows[0];
+  assert.equal(row.end, tip, "the branch's tip, though no commit touches openspec/changes/users");
+  assert.equal(row.landed, false, "not merged yet");
+  git(p, "merge", "-q", "--no-ff", "-m", "Merge feat/users", "feat/users");
+  commit("later work on main", { "src/later.cs": "later\n" });
+  row = ok("status").rows[0];
+  assert.equal(row.landed, true);
+  const r = ok("range", "users");
+  assert.equal(r.end, tip);
+  assert.equal(r.folder, null, "no change folder to read");
+  assert.deepEqual(r.codeFiles, ["src/users.cs"], "neither main's other.cs merged into the branch nor its later.cs");
+  assert.ok(r.commits.some((c) => c.startsWith(first.slice(0, 7))));
+  record("docs/reviews/tests/u.md", git(p, "rev-parse", "HEAD").trim());
+  assert.deepEqual(ok("tick-test", "docs/reviews/tests/u.md").ticked, ["users"]);
+
+  // A branch git no longer has: the row names the tip commit (the merge's second parent) instead.
+  git(p, "checkout", "-q", "-b", "fix/gone");
+  const gone = commit("small fix", { "src/gone.cs": "gone\n" });
+  git(p, "checkout", "-q", "main");
+  git(p, "merge", "-q", "--no-ff", "-m", "Merge fix/gone", "fix/gone");
+  git(p, "branch", "-q", "-D", "fix/gone");
+  ok("add", "gone", "--level", "short", "--branch", gone);
+  assert.deepEqual(ok("range", "gone").codeFiles, ["src/gone.cs"]);
+
+  // Fast-forwarded into main, a branch left no merge to tell where it started: not found, as before.
+  git(p, "checkout", "-q", "-b", "feat/ff");
+  commit("ff work", { "src/ff.cs": "ff\n" });
+  git(p, "checkout", "-q", "main");
+  git(p, "merge", "-q", "--ff-only", "feat/ff");
+  ok("add", "ff", "--level", "short", "--branch", "feat/ff");
+  assert.equal(ok("status").rows.find((x) => x.change === "ff").end, null);
+  assert.notEqual(pending("range", "ff").status, 0);
+});
+
 test("code committed after the tested commit is not held by it", needsGit, () => {
   p = project();
   git(p, "init", "-q", "-b", "main");

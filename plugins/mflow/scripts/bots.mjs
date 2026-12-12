@@ -287,7 +287,9 @@ function syncReady(root) {
 // A batch is merged by the sync bot only when every job is done and passed and its branch changed nothing but
 // docs/reviews/** (records, reports, the checklist, pending.md). A fix an agent wrote, an E2E test an agent wrote, a
 // blocked or failed job: the pull request waits for the user, as before.
-const RESULT_OK = /\b(pass|approve)\s*$/i;
+// The verdict is the word after the record; `done --note` adds the note after it in brackets (SkPlusCloud 2026-12-12:
+// "…md pass (Whole suite pass: …)" and "…md approve (6 minor …)" kept an all-passed batch from merging).
+const RESULT_OK = /^\S+\s+(pass|approve)(\s+\(.*\))?\s*$/is;
 
 /** Whether one batch may be merged by a bot, and why not. `files` are the paths its branch changed since main. */
 export function mergeDecision(batch, files) {

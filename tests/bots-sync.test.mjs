@@ -202,6 +202,10 @@ test("mergeDecision: all done and passed with only docs/reviews changed merges; 
   assert.match(mergeDecision(b([{ id: "T1", state: "blocked", result: null }]), results).reason, /not done: T1 blocked/);
   assert.match(mergeDecision(b(pass, { pr: null }), results).reason, /no pull request/);
   assert.match(mergeDecision(b(pass, { heldBy: "older" }), results).reason, /waits for older/);
+  const noted = [{ id: "T1", state: "done", result: "docs/reviews/tests/a.md pass (Whole suite pass: .NET 579, web 531)" }, { id: "R1", state: "done", result: "docs/reviews/code/a.md approve (approve: 6 minor, 2 nit, no blocker or major)" }];
+  assert.equal(mergeDecision(b(noted), results).ok, true, "a note done --note added after the verdict");
+  assert.match(mergeDecision(b([{ id: "R1", state: "done", result: "docs/reviews/code/a.md changes-requested (a pass of checks 1-3)" }]), results).reason, /not all passed/, "pass inside the note is not the verdict");
+  assert.match(mergeDecision(b([{ id: "F1", state: "done", result: "fixed abc1234..def5678 (2 files) (tests pass)" }]), results).reason, /not all passed/);
 });
 
 test("the sync bot merges a finished batch through gh, and leaves one with a code change", needsGit, () => {

@@ -58,10 +58,10 @@ function repo({ parts = true, config = {} } = {}) {
 }
 
 /** A change merged into main: its archived folder, a code file, and its row in pending.md. */
-function merge(change, { screens } = {}) {
+function merge(change, { screens, level = "full" } = {}) {
   p.write(`openspec/changes/archive/2026-11-26-${change}/proposal.md`, `## Why\n${change}\n`);
   p.write(`src/${change}.cs`, `class ${change.replace(/-/g, "")} {}\n${"// line\n".repeat(5)}`);
-  const args = ["add", change, "--level", "full", "--why", "rule"];
+  const args = ["add", change, "--level", level, "--why", "rule"];
   if (screens) args.push("--screens", screens);
   ok(run(p, "pending.mjs", args));
   git(p, "add", ".");
@@ -127,6 +127,19 @@ test("sync opens a batch on its own branch and worktree with the test parts, a r
   assert.match(doc2, /^\| R2 \| review \| add-b \|/m);
   assert.ok(fs.existsSync(path.join(first.dir, "src/add-b.cs")), "main was merged into the batch branch");
   assert.deepEqual(ok(checks(["sync"])).added, [], "nothing new: nothing added");
+});
+
+// SkPlusCloud 2026-12-12: a docs-only row at level skip got a review job.
+test("a row at level skip joins the batch for its test but gets no review job", needsGit, () => {
+  repo();
+  merge("add-a");
+  merge("docs-only", { level: "skip" });
+  const first = ok(checks(["sync"]));
+  assert.deepEqual(first.added, ["add-a", "docs-only"]);
+  const doc = readIn(first.dir, `docs/reviews/checks/${first.batch}.md`);
+  assert.match(doc, /^Changes: add-a, docs-only$/m, "its test ticks it");
+  assert.match(doc, /^\| R1 \| review \| add-a \|/m);
+  assert.doesNotMatch(doc, /\| review \| docs-only \|/);
 });
 
 test("the first job taken pins the batch; a change merged after that opens the next batch", needsGit, () => {

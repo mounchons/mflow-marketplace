@@ -1169,12 +1169,18 @@ function promptFor(home, project, kind, s) {
   const self = `node ${pq(fwd(SELF))}`;
   const checks = `node ${pq(fwd(CHECKS))}`;
   const scope = `--home ${pq(fwd(home))} --project ${pq(project)} --kind ${kind} --as ${s.agent}`;
+  // Claude Code refuses to run a user-only skill (disable-model-invocation, as /mflow:test-pr, /mflow:test, /mflow:review
+  // and /mflow:e2e are) from a prompt: "It runs only when you type it at the prompt". So Claude takes a test job the way
+  // it takes the others, and reads the skill a job's how names as a file (0.79.2: every claude test run released with no
+  // job). Codex and Antigravity keep their own copy of mflow-test-pr.
+  const skills = fwd(path.join(path.dirname(path.dirname(SELF)), "skills"));
+  const skillFiles = s.agent === "claude" ? ` Where the how names a command /mflow:<name>, read ${pq(`${skills}/<name>/SKILL.md`)} and follow it (the CLAUDE_PLUGIN_ROOT it names is ${pq(path.posix.dirname(skills))}); do not call it as a skill.` : "";
   const job =
     kind === "sync"
       ? `run ${self} sync --home ${pq(fwd(home))} --project ${pq(project)} and say which batch it merged (every job passed and only results changed), which changes it added to which batch, and the pull request it published. Change no file and merge nothing yourself; result pass when it did its work, fail when it failed.`
-      : kind === "test"
-      ? s.agent === "claude" ? "run /mflow:test-pr." : "use the mflow-test-pr skill."
-      : `take the next ${kind} job of the open checks batch: run ${checks} next --as ${s.agent} --kind ${kind} here, work only in the dir it prints and as its how says, then run ${checks} done <the job> --batch <the batch> with the record or report the job wrote, then ${checks} publish --batch <the batch>. With no job, stop. Never merge a pull request and never work in this main checkout.`;
+      : kind === "test" && s.agent !== "claude"
+      ? "use the mflow-test-pr skill."
+      : `take the next ${kind} job of the open checks batch: run ${checks} next --as ${s.agent} --kind ${kind} here, work only in the dir it prints and as its how says, then run ${checks} done <the job> --batch <the batch> with the record or report the job wrote, then ${checks} publish --batch <the batch>.${skillFiles} With no job, stop. Never merge a pull request and never work in this main checkout.`;
   return `First run: ${self} begin ${scope} . If it exits non-zero or prints ok false, stop and say its reason. Otherwise note its slot, then ${job} Whatever happens, last run: ${self} end --home ${pq(fwd(home))} --slot <the slot> --result <pass or fail or released or blocked> --job <the job id like T1 or none>`;
 }
 

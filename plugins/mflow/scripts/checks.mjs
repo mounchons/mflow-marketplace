@@ -247,7 +247,9 @@ function addChangeJobs(doc, main, rows, route) {
   for (const row of rows) {
     if (doc.changes.includes(row.change)) continue;
     doc.changes.push(row.change);
-    doc.jobs.push(...reviewJobs(nextId(doc.jobs, "R"), row.change, changeLines(main, row.change), route.review, tests, route.reviewMerge));
+    // A row at level skip needs no review (documents, stylesheets or label text: its Test alone moves it to Done), and
+    // an approved row has its review (SkPlusCloud 2026-12-12: a docs-only row got a review job).
+    if (row.levelKind !== "skip" && row.reviewOpen !== false) doc.jobs.push(...reviewJobs(nextId(doc.jobs, "R"), row.change, changeLines(main, row.change), route.review, tests, route.reviewMerge));
     const screens = empty(row.screens) ? [] : splitScreens(row.screens);
     for (const screen of screens) {
       if (doc.jobs.some((j) => j.kind === "e2e-write" && j.target.toLowerCase() === screen.toLowerCase())) continue;

@@ -338,3 +338,24 @@ test("checkboxes match the radio buttons, in the shell pack and in both kits", (
   assert.match(css, /input\[type="checkbox"\] ~ \.app-choice-mark/);
   assert.match(css, /\.app-check:indeterminate/);
 });
+
+// 0.79.1, the user's 1 a on 2026-12-12 (DST-PAT-1 G5): a row's buttons sit in the table's first column.
+test("row actions sit in the table's first column, never at the row's end", () => {
+  const theme = path.join(SCRIPTS, "..", "skills", "theme");
+  const read = (f) => fs.readFileSync(path.join(theme, f), "utf8");
+  const files = [
+    "references/component-contracts.md",
+    "references/house-style.md",
+    "assets/interface-design-system.md",
+    "assets/design-system.md",
+    "assets/ui-rule.md",
+  ];
+  for (const f of files) {
+    const text = read(f);
+    assert.match(text, /first column/, f);
+    assert.doesNotMatch(text, /last column/, f);
+  }
+  assert.match(read("assets/ui-rule.md"), /view button stays in the row at every width/);
+  assert.match(read("SKILL.md"), /in the table's first column, with the gap list naming each screen/);
+  assert.match(read("assets/data-list.css"), /\.app-row-actions \{[^}]*justify-content: flex-start;/);
+});

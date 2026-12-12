@@ -146,6 +146,26 @@ test("plan prints one disabled automation per project, kind and agent, with the 
   assert.ok(p.warnings.some((w) => /^A: (checks is not enabled|cannot read its checks config)/.test(w)), "a project without checks is named");
 });
 
+test("a claude test bot takes its job through checks.mjs next and reads the skill files, never calling a user-only skill", () => {
+  // 2026-12-12: "run /mflow:test-pr." made Claude Code answer "It runs only when you type it at the prompt", so every
+  // claude test run released with no job.
+  const cfg = cfgOf();
+  cfg.projects.A.kinds.test = [{ agent: "claude", model: "opus", effort: "medium" }];
+  const p = plan(home, cfg);
+  const prompt = (a) => a.argv[a.argv.indexOf("--prompt") + 1];
+  const t = prompt(p.automations.find((x) => x.project === "A" && x.kind === "test" && x.agent === "claude"));
+  assert.doesNotMatch(t, /\/mflow:test-pr|mflow-test-pr/);
+  assert.match(t, /node [^ ]*\/checks\.mjs next --as claude --kind test /);
+  assert.match(t, /checks\.mjs done <the job> --batch <the batch>/);
+  assert.match(t, /read '[^']*\/skills\/<name>\/SKILL\.md' and follow it/);
+  assert.match(t, /do not call it as a skill/);
+  assert.doesNotMatch(t, /\$\{/, "nothing a shell would expand");
+  assert.match(prompt(p.automations.find((x) => x.project === "B" && x.kind === "review" && x.agent === "claude")), /skills\/<name>\/SKILL\.md/, "the other claude kinds get the same pointer");
+  const codex = prompt(p.automations.find((x) => x.project === "B" && x.kind === "test"));
+  assert.match(codex, /use the mflow-test-pr skill\./, "Codex and Antigravity keep their own copy of the skill");
+  assert.doesNotMatch(codex, /SKILL\.md/);
+});
+
 test("route warnings: a job routed to an agent with no bot, a bot the route never feeds, any with no bot", () => {
   const dir = path.join(base, "r");
   fs.mkdirSync(path.join(dir, ".mflow"), { recursive: true });

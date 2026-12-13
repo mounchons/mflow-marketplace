@@ -3,7 +3,7 @@
 | รายการ | ค่า |
 |---|---|
 | เอกสาร | คู่มือการใช้งานและลำดับการใช้คำสั่ง |
-| เวอร์ชัน plugin | 0.80.2 |
+| เวอร์ชัน plugin | 0.80.3 |
 | วันที่ | 2026-10-19 |
 | อ่านคู่กับ | `docs/requirement.md` (ทำไมถึงออกแบบแบบนี้), `plugins/mflow/README.md` (ติดตั้งและโครงสร้าง) |
 
@@ -1042,7 +1042,7 @@ briefing ของ session ถัดไป (เป็นส่วนแยก �
 
 > **stack ตรงกับ template:** ถ้าเลือก profile `mvc-htmx` หรือ `react-vite` `/mflow:discuss tech-stack` จะแสดงทุกข้อของแพ็ก `foundation` เป็นตารางแยกตามหมวดในแชตก่อนเขียนไฟล์ แล้วถาม a) ใช้ทั้งหมด b) ใช้ยกเว้นข้อที่บอก c) ไม่ใช้ template
 
-## 8. ข้อควรระวังที่ทราบแล้ว (0.80.2)
+## 8. ข้อควรระวังที่ทราบแล้ว (0.80.3)
 
 | เรื่อง | ทำอย่างไรตอนนี้ |
 |---|---|
@@ -1056,7 +1056,7 @@ briefing ของ session ถัดไป (เป็นส่วนแยก �
 | ช่องใน dialog และลิงก์ข้อมูลที่เกี่ยวข้อง (0.75.0) | kit ที่สร้างไว้ก่อนยังเป็นแบบเดิม สั่ง `/mflow:theme update components` เพื่อจัดช่องของ dialog ใหม่ แล้วสั่ง `/mflow:screen <ชื่อ> …` ทีละหน้าที่ต้องการลิงก์ ยังไม่เคยสร้างผ่าน `/mflow:theme` ใน session จริง และ `mreq` ยังใช้ contract ชุดเดิม |
 | AGENTS.md กับ Codex (0.74.2) | Codex อ่าน AGENTS.md ของโปรเจกต์แค่ 32,768 byte แรก (ตัวอักษรไทยหนึ่งตัว = 3 byte) ส่วนที่เหลือไม่ถูกอ่านและไม่มีคำเตือนให้เห็นชัด `/mflow:help check setup` บอกขนาดและหัวข้อที่หายในข้อ `agents-size`; แก้โดยตั้ง `project_doc_max_bytes` ที่ส่วนบนสุดของ `~/.codex/config.toml` ในทุกเครื่องที่ใช้ Codex (ค่านี้อยู่ต่อเครื่อง ไม่ได้อยู่ใน repo) หรือย้ายข้อความยาวออกไปไว้ในเอกสารที่ AGENTS.md ชี้ไป; โปรเจกต์เดิมรัน `/mflow:init` หนึ่งรอบเพื่อย้ายหัวข้อกฎขึ้นก่อนตาราง |
 | หน้าจัดการเมนูในแพ็ก shell (0.74) | โปรเจกต์ที่อนุมัติ `web-shell` ไปแล้วคงแพ็กรุ่น 1 ถ้าต้องการหน้าจัดการเมนูให้ขอเป็น OpenSpec change ("เพิ่มหน้าจัดการเมนูตามแพ็ก shell รุ่น 2") โปรเจกต์ใหม่ได้ตอน `/mflow:discuss web-shell`; รายการและกลุ่มใน `MenuDefinition` ต้องมี key ที่ไม่เปลี่ยน เพราะค่าที่เก็บอ้างด้วย key |
-| Bot ของ Orca (0.62) | Bot ใน Orca สร้างจาก CLI ไม่ได้ ต้องกด + New bot เอง; automation ของ Bot รันในโฟลเดอร์ของ Bot ซึ่งไม่มี mflow จึงแค่สั่ง automation ของโปรเจกต์ (`dispatch`); fix และ E2E ผ่าน bot ยังไม่ได้ลองจริง; usage ของ Claude อ่านได้เมื่อเติม `claude-snapshot` ใน statusline ส่วน antigravity นับจำนวนงานแทน; ถ้าเปลี่ยนชื่อคำสั่งใน `bots.mjs` ต้องรัน `plan`/`apply` ใหม่ ไม่อย่างนั้น automation ที่มีอยู่พังเงียบ; process ที่ job ทิ้งไว้ใน worktree ของ batch `cleanup` ปิดให้เมื่อ project ไม่มี job รัน (0.67.7) ถ้าเปิด server เองใน worktree ของ batch ระหว่างไม่มี job มันจะถูกปิดในรอบถัดไป; งานที่ล้มไม่เริ่มงานชนิดเดิมซ้ำทันที รอรอบถัดไป (0.67.8); บน Windows mflow ตั้ง `core.longpaths true` ใน repo ก่อนสร้าง worktree ของ batch (0.67.8) |
+| Bot ของ Orca (0.62) | Bot ใน Orca สร้างจาก CLI ไม่ได้ ต้องกด + New bot เอง; automation ของ Bot รันในโฟลเดอร์ของ Bot ซึ่งไม่มี mflow จึงแค่สั่ง automation ของโปรเจกต์ (`dispatch`); fix และ E2E ผ่าน bot ยังไม่ได้ลองจริง; usage ของ Claude อ่านได้เมื่อเติม `claude-snapshot` ใน statusline ส่วน antigravity นับจำนวนงานแทน; ค่าที่อ่านไว้เกิน 30 นาทีถือว่าไม่รู้และนับจำนวนงานแทน ยกเว้นค่าที่ถึงเส้นหยุดแล้วและหน้าต่างนั้นยังไม่รีเซ็ต ยังห้ามเริ่มงานจนรีเซ็ต (0.80.3); ถ้าเปลี่ยนชื่อคำสั่งใน `bots.mjs` ต้องรัน `plan`/`apply` ใหม่ ไม่อย่างนั้น automation ที่มีอยู่พังเงียบ; process ที่ job ทิ้งไว้ใน worktree ของ batch `cleanup` ปิดให้เมื่อ project ไม่มี job รัน (0.67.7) ถ้าเปิด server เองใน worktree ของ batch ระหว่างไม่มี job มันจะถูกปิดในรอบถัดไป; งานที่ล้มไม่เริ่มงานชนิดเดิมซ้ำทันที รอรอบถัดไป (0.67.8); บน Windows mflow ตั้ง `core.longpaths true` ใน repo ก่อนสร้าง worktree ของ batch (0.67.8) |
 | Batch ที่ fix แก้โค้ด (0.67.5) | sync bot merge ให้เฉพาะ batch ที่ทุก job ผ่านและแก้แค่ `docs/reviews/**`; batch ที่มี job failed (แม้รอบหลังจะผ่านแล้ว) หรือมี fix แก้โค้ด ผู้ใช้ต้อง merge PR เอง; `bots.mjs status` (และบอท `mflow-status`) บอกเรื่องนี้ใน `needsYou` เมื่อทุก job จบ และนับ failed ที่รอบหลังผ่านแล้วเป็น `failedThenPassed`; หลังผู้ใช้ merge เอง precheck ของ sync จะ fast-forward `main` ในเครื่องให้ภายในรอบถัดไป (0.67.6) แต่ถ้า checkout ไม่อยู่บน `main` หรือมีไฟล์ค้าง ต้อง pull เอง |
 | แนะนำ feature ถัดไปหลัง merge | (0.61) หลังทุก merge เข้า main Claude รัน `next.mjs` แล้วเสนอ 3 ตัวเลือกจาก change ที่เปิดอยู่, branch `feat/*` ที่ยังไม่ merge และ `## Later changes` ของ proposal ที่ยังไม่ได้สร้าง ถามเองได้ทุกเมื่อด้วย "ทำอะไรต่อดี" Later ที่สร้างไปแล้วแต่ไม่ได้ขึ้นต้นด้วยชื่อ change Claude ต้องดูเอง จึงอาจหลุดมาเป็นตัวเลือกได้ |
 | ให้ Codex เขียนโค้ดแล้ว Claude ตรวจ | (0.60) พูดตอน approve ว่า "ให้ codex เขียน" หรือตั้ง `"applyBy": "codex"` ใน `.mflow/config.json` ให้เป็นค่าเริ่มต้นของโปรเจกต์ Claude เขียน proposal สร้าง worktree ของ change สั่ง Codex เขียนโค้ดใน sandbox ที่เขียนได้เฉพาะ worktree นั้น แล้ว Claude รัน build กับ unit test และตรวจ diff เทียบกับ spec และ `docs/standards/coding.md` ข้อที่ต้องแก้ส่งกลับให้ Codex หนึ่งรอบ แล้วจึง commit และ push agy ยังไม่อยู่ในขั้นนี้ ยังไม่ได้ลองกับโปรเจกต์จริง |

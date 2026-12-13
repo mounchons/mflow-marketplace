@@ -169,8 +169,9 @@ function codexUsage(codexHome, now) {
 function claudeUsage(home, now) {
   const s = readJson(path.join(home, "usage", "claude.json"));
   if (!s?.at) return { known: false, reason: "no statusline snapshot; add `node bots.mjs claude-snapshot` to the statusline (see plan)" };
-  if (now - Date.parse(s.at) > SNAPSHOT_FRESH_MIN * 60_000) return { known: false, reason: `snapshot older than ${SNAPSHOT_FRESH_MIN} min (no Claude Code session is drawing its statusline)`, readAt: s.at };
   const win = (w) => (w ? { pct: w.pct, resetsAt: w.resetsAt, expired: toMs(w.resetsAt) <= now } : null);
+  // An old snapshot is kept as `last`: it is no reading to start a job on, but its windows still say where they stood.
+  if (now - Date.parse(s.at) > SNAPSHOT_FRESH_MIN * 60_000) return { known: false, reason: `snapshot older than ${SNAPSHOT_FRESH_MIN} min (no Claude Code session is drawing its statusline)`, readAt: s.at, last: { fiveHour: win(s.fiveHour), weekly: win(s.weekly) } };
   return { known: true, source: "claude statusline", readAt: s.at, fiveHour: win(s.fiveHour), weekly: win(s.weekly) };
 }
 
@@ -202,6 +203,11 @@ export function agentAllowed(cfg, u, tool) {
   const live = [u[tool].fiveHour, u[tool].weekly].filter((w) => u[tool].known && w && !w.expired);
   const over = live.find((w) => w.pct >= stop);
   if (over) return { ok: false, reason: `${tool} is at ${over.pct}% of its window (stop at ${stop}%), resets ${over.resetsAt}` };
+  // Use in a window only goes up until it resets, so an old reading at or over the line still holds the agent; one under
+  // it proves nothing and the jobs counted decide (SkPlusCloud 2026-12-13: with Claude's weekly at 96% and no session
+  // drawing the statusline, 24 rounds passed their precheck overnight and each opened a session that could start nothing).
+  const last = u[tool].known ? null : [u[tool].last?.fiveHour, u[tool].last?.weekly].find((w) => w && !w.expired && w.pct >= stop);
+  if (last) return { ok: false, reason: `${tool} was at ${last.pct}% of its window when last read at ${u[tool].readAt} (stop at ${stop}%), resets ${last.resetsAt}` };
   if (!live.length) {
     const cap = cfg.usage.maxJobsPer5h[tool];
     if (u[tool].jobsStartedLast5h >= cap) return { ok: false, reason: `${tool} usage is unknown and ${u[tool].jobsStartedLast5h} jobs started in 5 h (cap ${cap})` };

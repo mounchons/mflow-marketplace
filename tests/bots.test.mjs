@@ -58,6 +58,21 @@ test("claude usage comes from the statusline snapshot and goes stale", () => {
   assert.equal(claudeSnapshot(home, JSON.stringify({ model: "x" }), NOW).written, false);
 });
 
+test("an old claude snapshot at or over the stop line holds claude until that window resets", () => {
+  const cfg = cfgOf({ usage: { stopAtPercent: 95, maxJobsPer5h: { claude: 12 } } });
+  const snap = (fivePct, weekPct) => claudeSnapshot(home, JSON.stringify({ rate_limits: { five_hour: { used_percentage: fivePct, resets_at: at(1) }, seven_day: { used_percentage: weekPct, resets_at: at(7) } } }), NOW);
+  snap(7, 96);
+  const old = usage(home, { codexHome, now: NOW + 3600_000 });
+  assert.equal(old.claude.known, false, "still no reading to start a job on");
+  const held = agentAllowed(cfg, old, "claude");
+  assert.equal(held.ok, false, "the weekly window stood at 96% and cannot have gone down before it resets");
+  assert.match(held.reason, /was at 96% of its window when last read/);
+  const reset = usage(home, { codexHome, now: NOW + 8 * 3600_000 });
+  assert.deepEqual(agentAllowed(cfg, reset, "claude"), { ok: true, basis: "count" }, "once the window resets the jobs counted decide again");
+  snap(40, 60);
+  assert.deepEqual(agentAllowed(cfg, usage(home, { codexHome, now: NOW + 3600_000 }), "claude"), { ok: true, basis: "count" }, "an old reading under the line proves nothing");
+});
+
 test("an agent over the stop line is held; with no live reading the jobs counted decide", () => {
   const cfg = cfgOf({ usage: { stopAtPercent: 80, maxJobsPer5h: { antigravity: 2 } } });
   const known = { claude: { known: true, fiveHour: { pct: 91, resetsAt: "x", expired: false }, jobsStartedLast5h: 0 } };

@@ -62,7 +62,7 @@ The most important component; most back-office screens are a DataTable plus a Fi
 
 ## FormField
 
-- **Input:** `asp-for` model expression, label (Thai), type (text, number, money, date (the kit `DatePicker`), select, multiselect, textarea, checkbox, switch, file), placeholder, help text, required, disabled, options (for selects) or the endpoint that searches them.
+- **Input:** `asp-for` model expression, label (Thai), type (text, number, money, date (the kit `DatePicker`), select, multiselect, textarea, checkbox, switch, file), placeholder, help text, required, disabled, options (for selects) or the endpoint that searches them, `action` (a button that works on this field) and its side.
 - **States:** default, focus, disabled, read-only, invalid with message (from model validation), required marker.
 - **Rules:** label always visible (no placeholder-as-label); money and number inputs right-aligned; type `date` is the kit `DatePicker` everywhere, never the browser's `<input type="date">`; a `select` of at most 5 fixed options, the empty choice counted, is the kit `ChoiceButtons`, all of them in view; a short fixed `multiselect` and every `checkbox` are the kit `CheckButtons`; a choice among more than 10 options, or from a list that grows with the data, is the kit `SearchSelect`.
 - **Narrow:** a form on a page lays its fields in the kit's page grid, which becomes one column at the narrowest content step. There, the form's action buttons stretch to full width. A form in a `Dialog` or `SidePanel` uses the form grid below.
@@ -75,6 +75,21 @@ How the fields of every create and edit form in a `Dialog` or `SidePanel` sit. T
 - **Side by side:** fields used together, such as from and to, code and type, user name and email, amount and unit. A pair is never split over two rows; when the field before it would leave half a row, that field takes the whole row.
 - **Three to a row** (`.app-form-grid-3`): only short amounts or numbers read together, in an `lg` Dialog.
 - **Sections:** more than about 8 fields are grouped by subject, each group under a short heading. Checkboxes and switches come last in their section.
+
+### A field with a button
+
+A button that works on the value of one field, such as copy, open the link, generate, look up or scan, is part of that field. Screens give it to `FormField` as `action`; a screen never lays out an input and its button by itself.
+- **One line, at every width:** the label on top, then the input and its button side by side, then the help text or the message under both. The button is never under the input, above it, or on a line of its own. The input takes the room that is left and shrinks; the button keeps its width and its text never wraps.
+- **Side:** after the input by default. Before it (`actionSide`: `start`) only when the button is pressed first and fills the input (scan, pick from a map). The same action is on the same side in the whole app, and Tab follows the order on the screen.
+- **How many:** at most two, side by side on the same side (copy, then open).
+- **The button:** a kit `Button`, `type="button"` (open is an `<a>` with the same look, since it only navigates), variant `outline`, with its icon, as tall as the input (`sm` beside a small one); never `primary`, which belongs to the form. Its `aria-label` names the action and the field ("คัดลอกลิงก์ของรอบ"), since a page may hold several.
+- **Copy:** the input is read-only and its text can be selected. The result is a `Toast` ("คัดลอกลิงก์แล้ว"). A browser refuses the clipboard on a page without https; then the text is selected for the user and the `Toast` says to copy it by hand.
+- **States:** a read-only field keeps the buttons that only read it (copy, open) and has none that change it; an empty value disables copy and open; a disabled field disables its button; while the button's action runs it shows loading and keeps its width; an invalid field has the danger border on the input only. A button the user has no permission for is not rendered, and the input takes the whole line.
+- **Room:** in the form grid a link, or any value longer than half a row, takes the whole row (`.app-form-full`).
+- **Not this:** "ค้นหา" and "ล้างตัวกรอง" of `FilterPanel` and the action row of a form, which work on many fields; and the icons an input draws inside its own box (the calendar of `DatePicker`, the arrow of `SearchSelect`).
+- **Narrow:** still one line. When the line is at most 320 px wide, a button with an icon shows the icon only, with its `Tooltip`. The full-width buttons of a form's action row are not a rule for this one.
+- **Style guide:** a read-only link with copy, the same with copy and open, a button before the input, an invalid field with a button, and the first one in a box of 300 px.
+- **Look:** `.app-field-line` in [assets/form.css](../assets/form.css), in every profile. In `mvc-htmx` the `FormField` partial takes the button as a child; in `react-vite` an `action` prop that takes the kit's `Button`.
 
 ## ChoiceButtons
 
@@ -292,7 +307,7 @@ Three forms: a spinner inside a `Button` while its action runs; a thin bar at th
 
 ## DetailView
 
-The read-only view of one record: label and value pairs in the kit's grid, grouped into `Card`s by section. Values use the kit's formats (money, the project date format, `StatusBadge`); an empty value shows "—". A field the user may not see is left out, never blanked. A value that is another record is a link: on a page to that record's page, in a `QuickView` as its "Linked records" says. **Narrow:** one column, each label above its value.
+The read-only view of one record: label and value pairs in the kit's grid, grouped into `Card`s by section. Values use the kit's formats (money, the project date format, `StatusBadge`); an empty value shows "—". A field the user may not see is left out, never blanked. A value that is another record is a link: on a page to that record's page, in a `QuickView` as its "Linked records" says. A link or a code the user takes elsewhere has its copy button on the same line: a link is a read-only `FormField` with `action` over the whole row, a short code is its text with an icon-only button right after it ("A field with a button"). **Narrow:** one column, each label above its value.
 
 ## SidebarMenu
 

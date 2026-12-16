@@ -35,6 +35,7 @@
 | Any list of records | `DataTable` | server-side paging in the database, pager ‹ 1 … 4 5 6 … 20 ›, sort, page size; header search only on columns marked searchable (none: no search row); wide tables scroll inside their own box |
 | Any input with label + validation | `FormField` | text, number, money, date, select, multiselect, textarea, checkbox, switch, file |
 | The fields of a create or edit dialog or side panel | the form grid (`.app-form-grid`) | two to a row, one in a narrow box; a name, an address, a textarea or a long help text alone on its row; fields used together side by side; more than about 8 fields in sections; three to a row only for short amounts in an `lg` dialog |
+| A button that works on one field (copy a link, open it, generate, look up, scan) | `FormField` with `action` | on the input's own line, after it, or before it when it is pressed first; never under it; a link to copy is the same field, read-only |
 | A choice among at most 5 | `FormField` type `select` | fixed options, the empty choice counted: the kit `ChoiceButtons`, radio buttons all in view; statuses as pills in their hues, options with a description as cards |
 | Ticking several of a few, or one yes or no | `FormField` type `multiselect` or `checkbox` | the kit `CheckButtons`: the same buttons with a square box; fixed options, at most 10 in a form and 5 in a filter; in a table the box alone (`.app-check`) |
 | A choice from a long list | `FormField` type `select` or `multiselect` | more than 10 options, or a list that grows with the data: the kit `SearchSelect`, a dropdown list with a search box; 6 to 10 fixed options: a plain select |
@@ -76,6 +77,7 @@
 - Do let color carry meaning, brightly: statuses, avatars, KPI tiles and category icons take their hues from the kit's dictionaries (`StatusBadge`, icon sets, the `person` format, the KPI strip); a screen never picks a hue.
 - Don't put hex colors, inline styles or page-level CSS in views.
 - Don't build a table by hand, even a small one.
+- Don't put a field's button (copy, open, generate, look up) under the field or on a line of its own; give it to `FormField` as `action`, which keeps the two on one line at every width.
 - Don't hide 5 fixed options or fewer in a dropdown; `FormField` shows them as radio buttons. Don't fill the picked one in solid primary: that is an action button.
 - Don't put more than 10 options in a plain select, and don't use `<datalist>`; `FormField` brings the searchable dropdown list.
 - Don't use the browser's `<input type="date">`, and don't format a date in a screen; dates go through `FormField` type `date` and the kit's date format.

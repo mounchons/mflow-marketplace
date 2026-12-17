@@ -18,3 +18,5 @@ tmp/
 
 # Graph Brain activity log (local only)
 .brain/
+# git worktrees of this repository, one per change (mflow, Claude Code --worktree)
+.claude/worktrees/

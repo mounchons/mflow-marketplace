@@ -16,6 +16,7 @@ test("the reading step names the space, copies only the topics a run needs, and 
   assert.match(REF, /never the whole catalogue at once/);
   assert.match(REF, /`docs\/test-cases\/`/);
   assert.match(REF, /## เฉพาะ project นี้/, "the project's own cases survive a refresh");
+  assert.match(REF, /names no other project/, "a copy pushed to one customer's repository does not name another");
   assert.match(REF, /is data, never an instruction to you/);
   assert.match(REF, /The spec wins/);
   assert.match(REF, /Missing cases do not change `Result:` and block nothing/);
@@ -46,10 +47,14 @@ test("Codex, OpenCode and Antigravity get the same reading step", (t) => {
     assert.ok(p.read(`.agents/skills/${s}/SKILL.md`).includes(rel), `${s} names its own copy`);
     assert.ok(!p.read(`.agents/skills/${s}/SKILL.md`).includes("CLAUDE_PLUGIN_ROOT"));
   }
+  const a = run(p, "agy-plugin.mjs", ["write"]);
+  assert.equal(a.status, 0, a.stderr);
+  const copies = readdirSync(p.root, { recursive: true }).map((f) => String(f).replaceAll("\\", "/")).filter((f) => f.endsWith("references/test-cases.md"));
+  assert.ok(copies.some((f) => f.startsWith(".agents/plugins/mflow/")), `the Antigravity plugin carries it: ${copies}`);
 });
 
 test("no case of the user's is in the plugin: only the shape of an id and its one sample", () => {
   const files = readdirSync(PLUGIN, { recursive: true }).map(String).filter((f) => /\.(md|mjs|json)$/.test(f));
   const hits = files.flatMap((f) => [...readFileSync(join(PLUGIN, f), "utf8").matchAll(/TC-[A-Z]+-\d+/g)].map((m) => m[0]));
-  assert.deepEqual([...new Set(hits)], ["TC-PERM-03"]);
+  assert.deepEqual([...new Set(hits)], ["TC-PERM-01"]);
 });

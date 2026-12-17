@@ -37,7 +37,7 @@ Say this in one message when the run starts, so it can be corrected before the m
 
 ## 2. Test
 
-`/mflow:test`, the whole suite, as that skill says (parts of about 8 minutes, in the foreground, the record, `pending.mjs tick-test`). When it would offer a second session, say nothing: no one is there. Commit its documents. Log `test done` with the result and the record path.
+`/mflow:test`, the whole suite, as that skill says (parts of about 8 minutes, in the foreground, the record, `pending.mjs tick-test`). When it would offer a second session or ask about missing test cases, say nothing: no one is there; the missing cases stay in the record and go in the run's summary, and the night writes none of them. Commit its documents. Log `test done` with the result and the record path.
 
 ## 3. Test fix
 

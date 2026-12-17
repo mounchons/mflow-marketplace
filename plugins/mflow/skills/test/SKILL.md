@@ -1,6 +1,6 @@
 ---
 name: test
-description: Run the whole test suite (without E2E) and the project's checks when the user calls it, usually on main once for every change waiting in docs/reviews/pending.md, in foreground parts, and record the result against the commit; `since` proves a later commit from that record with only the tests its changes need, so /mflow:review does not run everything again; `e2e` runs the E2E tests only when named.
+description: Run the whole test suite (without E2E) and the project's checks when the user calls it, usually on main once for every change waiting in docs/reviews/pending.md, in foreground parts, and record the result against the commit; `since` proves a later commit from that record with only the tests its changes need, so /mflow:review does not run everything again; checks the waiting changes against the user's own test cases (Tamra space test-cases, copied to docs/test-cases/) and lists the ones with no test; `e2e` runs the E2E tests only when named.
 disable-model-invocation: true
 argument-hint: "[since | unit | e2e | <part> | <test filter>] [--change <name>]"
 ---
@@ -48,6 +48,12 @@ A commit made after a whole-suite run is proven without running everything again
 
 Done when: every step of the scope has a result.
 
+## The user's test cases
+
+After the run, for the whole suite and `since` (not for a part, a filter or `e2e`): check each change the run covers against the user's test cases, as [references/test-cases.md](references/test-cases.md) says: refresh the project's copy, pick the topics and the cases that apply to the change, and look for the test of each. This reads tests and code; it writes no test and changes no result. A change whose cases an earlier record lists already, with no code changed since, is not checked again: name that record. With no change to cover, skip it.
+
+Done when: every covered change has its applied cases counted and its missing ones listed, or the record says why not (no Tamra and no copy).
+
 ## 3. Record
 
 Write `docs/reviews/tests/<date>-<short commit>.md`, with `-2`, `-3` for another run the same day at the same commit:
@@ -66,6 +72,9 @@ Duration: <total>
 
 ## Failures
 <test name: first line of its message>, or none
+
+## Cases to check
+<topics, counts and the missing cases, as references/test-cases.md shows; or why they were not checked>
 ```
 
 For `since`, add the changed files that decided the scope, in one line.
@@ -74,6 +83,8 @@ For `since`, add the changed files that decided the scope, in one line.
 
 When the scope was the whole suite or `since`, the result is pass and there were no uncommitted changes, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/pending.mjs" tick-test <record path>`: it fills Test for every open row whose work the tested commit holds (an archive committed after it counts, being documents only), and moves a row whose Review is settled, or whose level is skip, to `## Done`. Say which rows it ticked and which it did not hold (`notHeld`, such as a change still on its own branch). When a covered change's `tasks.md` has a gate task (a task whose only work is running the build, the suites or the checks), tick it `- [x]` and add `Done: <record path>` to it. When the gate task also names E2E, add `E2E not run: /mflow:e2e` too, so the tick does not claim a run that did not happen.
 
-**What comes next:** on pass, when rows of `docs/reviews/pending.md` wait for review, `/mflow:review pending`, which reviews them one at a time and reuses this run; otherwise the review the change needs by the files it touched, as "Levels" in `/mflow:review` says: `/mflow:review <branch>`, `/mflow:review <branch> --short`, or no review (merge on the user's yes). On fail, the failing tests by part, each with the row of `docs/reviews/pending.md` whose files it covers when one does; once they are fixed and committed, `/mflow:test since`, which reruns the failed parts and the tests of what the fix changed. Write it into STATUS.md `## Now`. Add one line on why it is next: what it unblocks, or which risk it settles. Then commit what the run wrote (the record, `docs/reviews/pending.md`, a ticked gate task, STATUS.md), added by name, on the branch checked out, without asking, and push it as AGENTS.md says for every commit; merge only on the user's yes.
+**Missing cases** are told to the user after the result, the `ต้องมี` ones by id and what each checks, with one question: a) write the missing unit, integration and web tests now, as a fix of their own b) only the `ต้องมี` ones c) leave them in the record. They hold up neither the tick nor the review. A missing `e2e` case is named with its `/mflow:e2e <screen>`.
+
+**What comes next:** on pass, when rows of `docs/reviews/pending.md` wait for review, `/mflow:review pending`, which reviews them one at a time and reuses this run; otherwise the review the change needs by the files it touched, as "Levels" in `/mflow:review` says: `/mflow:review <branch>`, `/mflow:review <branch> --short`, or no review (merge on the user's yes). On fail, the failing tests by part, each with the row of `docs/reviews/pending.md` whose files it covers when one does; once they are fixed and committed, `/mflow:test since`, which reruns the failed parts and the tests of what the fix changed. Write it into STATUS.md `## Now`. Add one line on why it is next: what it unblocks, or which risk it settles. Then commit what the run wrote (the record, `docs/test-cases/` when it was refreshed, `docs/reviews/pending.md`, a ticked gate task, STATUS.md), added by name, on the branch checked out, without asking, and push it as AGENTS.md says for every commit; merge only on the user's yes.
 
 Done when: the record exists, STATUS.md has the result, what the run wrote is committed, and the user has the next command.

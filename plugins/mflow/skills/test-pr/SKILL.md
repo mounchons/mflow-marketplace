@@ -22,6 +22,7 @@ In `dir`, as `how` says, the way `/mflow:test` does it (its plan, parts, `since`
 
 - Every command runs in `dir`, the batch's worktree, on its branch as it is. Switch no branch, merge nothing, change no code: a failing test stays failing and goes in the record, for the fix job the rules start.
 - `T0` (prepare) is the build, format and lint check-only, `openspec validate`, and the every-test-once count; its record's `Scope:` is `prepare`. A part (`T2`) runs that part only. `S…` is `/mflow:test since`, from the base `how` names.
+- The user's test cases are checked once per batch: in `T0`, or in `T1` when it is the whole suite, for every change of the batch, from `docs/test-cases/` as committed (never refreshed here); every other job's record says `see T0` under `## Cases to check`. The question on the missing ones is not asked: they stay in the record.
 - The record goes to `docs/reviews/tests/` in `dir`, with `By: <you>`.
 - Commit nothing, and leave STATUS.md, `docs/reviews/pending.md`, `docs/reviews/checks/` and every `tasks.md` alone: no `pending.mjs tick-test`, no STATUS.md entry, no commit step of `/mflow:test`. Step 3 records and commits.
 - A stack or a database the tests need (Docker, Testcontainers) starts as AGENTS.md `## Commands` says. A test that cannot run here (Docker down, a tool missing): `checks.mjs release <job> --batch <batch> --note "<why>"` and stop.

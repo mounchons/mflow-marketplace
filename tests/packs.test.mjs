@@ -403,3 +403,25 @@ test("details and forms over a page open in a Dialog of three sizes, with no sid
   assert.match(read("mflow/skills/screen/SKILL.md"), /Pick each size from the content yourself/);
   assert.match(read("mflow/skills/review/SKILL.md"), /never in a panel from the side that the diff adds \(while the kit still has `SidePanel` this is one minor finding .* before the diff is none\)/);
 });
+
+// 0.84.0, the user's word 2026-12-17: the kit's calendar has a month and year form.
+test("a month with its year has its own calendar field, in both kits", () => {
+  const plugins = path.join(SCRIPTS, "..", "..");
+  const read = (f) => fs.readFileSync(path.join(plugins, f), "utf8");
+  for (const kit of ["mflow", "mreq"]) {
+    const theme = `${kit}/skills/theme`;
+    const contract = read(`${theme}/references/component-contracts.md`);
+    const month = contract.slice(contract.indexOf("## MonthPicker"), contract.indexOf("## PageHeader"));
+    assert.match(month, /^## MonthRangeField\r?$/m, kit);
+    assert.match(month, /`YYYY-MM` \(Gregorian\) in and out/, kit);
+    assert.match(month, /never two selects for the month and the year/, kit);
+    assert.match(month, /"This month · เดือนนี้"/, kit);
+    assert.match(contract, /month \(the kit `MonthPicker`\), select/, kit);
+    assert.match(contract, /date\/month\/status/, kit);
+    assert.match(read(`${theme}/assets/ui-rule.md`), /`FormField` type `month` or `MonthRangeField`/, kit);
+    assert.match(read(`${theme}/assets/design-system.md`), /\| `FormField` type `month` \|/, kit);
+    assert.match(read(`${theme}/SKILL.md`), /MonthPicker`? beside it in every state with its two views/, kit);
+  }
+  assert.match(read("mflow/skills/theme/SKILL.md"), /points `FormField` types `date` and `month` at them/);
+  assert.match(read("mflow/skills/review/SKILL.md"), /a month with its year that the diff adds goes through type `month`/);
+});

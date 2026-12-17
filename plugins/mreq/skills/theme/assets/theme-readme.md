@@ -23,7 +23,7 @@ kit นี้เป็นหน้า HTML, CSS และ JavaScript ธรร�
 | `app.css` | สไตล์ของ component และโครงหน้า อ่านค่าจาก token เท่านั้น |
 | `shell.js` | โครงหน้าแต่ละชนิดแอป, Toast, Dialog, QuickView, Dropdown, SearchSelect, Tabs, Tooltip, การซ่อนตามสิทธิ์, ตัวสลับผู้ใช้, StatusBadge และชุด icon |
 | `datatable.js` | DataTable บนข้อมูลตัวอย่าง (แบ่งหน้าใน browser เพื่อแสดงพฤติกรรม ของจริงแบ่งที่ server) |
-| `datepicker.js` | DatePicker และ DateRangeField พร้อมรูปแบบวันที่และตัวแปลงข้อความเป็นวันที่ |
+| `datepicker.js` | DatePicker, DateRangeField และช่องเดือน-ปี (MonthPicker, MonthRangeField) พร้อมรูปแบบวันที่และตัวแปลงข้อความเป็นวันที่ |
 | `index.html` | style guide: การตัดสินใจของ theme, โครงหน้าและเมนู, ทุก component ในทุกสถานะ |
 | `list.html`, `form.html`, `dashboard.html` | หน้าตัวอย่างของแอปหลังบ้าน ประกอบจาก kit อย่างเดียว (`dashboard.html` มีเมื่อระบบมีหน้า dashboard) |
 | `site.html` | หน้าตัวอย่างของแอปหน้าบ้าน (SiteShell) มีเมื่อระบบมีแอปสำหรับลูกค้าหรือคนทั่วไป |

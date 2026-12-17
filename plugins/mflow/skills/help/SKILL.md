@@ -45,6 +45,7 @@ If `$ARGUMENTS` describes a situation, recommend the one command that fits and t
 | The top bar lacks search, the scope chip or the user block, or phones need a bottom tab bar | `/mflow:theme update components` |
 | The kit looks grey: statuses share one color, no colored avatars or KPI icon tiles | `/mflow:theme update look` for the bright hues, then `/mflow:theme update components` for the status colors, avatars and KPI tiles |
 | Change the date format (pattern or ค.ศ./พ.ศ.) or get the English and Thai date picker | `/mflow:theme update date-picker` |
+| Pick a month and a year without a day (a tax month, a period, a report's month) | `/mflow:theme update date-picker` if the kit has no `MonthPicker`, then `/mflow:screen <name> …` |
 | List the screens for a release | `/mflow:screen inventory` |
 | Build or change a prototype screen | `/mflow:screen <name> <what>` |
 | Let people see a row's details without leaving the list (icons that open one section, the eye for the whole record, each in a dialog) | `/mflow:screen <name> <what to show in place>` |

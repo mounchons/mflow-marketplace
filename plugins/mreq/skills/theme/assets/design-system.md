@@ -41,6 +41,8 @@ The kit is static (HTML, CSS and JavaScript in `mreq/ui/theme/`) and is the refe
 | Ticking several of a few, or one yes or no | `FormField` type `multiselect` or `checkbox` | the kit `CheckButtons`: the same buttons with a square box; fixed options, at most 10 in a form and 5 in a filter; in a table the box alone (`.app-check`) |
 | A choice from a long list | `FormField` type `select` or `multiselect` | more than 10 options, or a list that grows with the data: the kit `SearchSelect`, a dropdown list with a search box; 6 to 10 fixed options: a plain select |
 | One date | `FormField` type `date` | the kit `DatePicker`: typed in the project date format or picked from an English and Thai calendar; value ISO |
+| One month with its year (a tax month, a period, the month of a report) | `FormField` type `month` | the kit `MonthPicker`: the 12 months of a year, English over Thai; shown "ธันวาคม 2026" (or พ.ศ.); value `YYYY-MM`; a select of months is only for a month without a year |
+| A From and To pair of months | `MonthRangeField` | To offers no month before From; the range runs to the last day of To |
 | A From and To pair of dates | `DateRangeField` | To earlier than From is refused under To |
 | Any action | `Button` | one primary per area; danger always behind `ConfirmDialog`; loading state |
 | Grouped content, KPI | `Card` | never a grid of cards for a back-office list of records |
@@ -81,7 +83,7 @@ The kit is static (HTML, CSS and JavaScript in `mreq/ui/theme/`) and is the refe
 - Don't put a field's button (copy, open, generate, look up) under the field or on a line of its own; give it to `FormField` as `action`, which keeps the two on one line at every width.
 - Don't hide 5 fixed options or fewer in a dropdown; `FormField` shows them as radio buttons. Don't fill the picked one in solid primary: that is an action button.
 - Don't put more than 10 options in a plain select, and don't use `<datalist>`; `FormField` brings the searchable dropdown list.
-- Don't use the browser's `<input type="date">`, and don't format a date in a page; dates go through `FormField` type `date` and the kit's date format.
+- Don't use the browser's `<input type="date">` or `<input type="month">`, and don't format a date or a month in a page; dates go through `FormField` type `date`, months with their year through type `month`, and both show in the kit's format.
 - Don't write media or container queries, fixed pixel widths or page-level grids in pages. Forms, filters and dashboards reflow through the kit's grids.
 - Don't compare role names. Show or hide through a permission key (`kit.can('<key>')`, `data-can="<key>"`); the real app's endpoint checks the same key, because hiding is not protection.
 

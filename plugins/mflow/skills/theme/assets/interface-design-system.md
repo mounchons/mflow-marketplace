@@ -9,7 +9,7 @@
 
 - The kit decides; this file only mirrors it. The house style of mflow wins where it and the interface-design skill disagree: the navy sidebar is the one bold place, the bright hues (`--app-hue-*`) color what carries meaning (statuses, avatars, KPI tiles, category icons, counter badges), and token names stay `--app-*`.
 - Screens are assembled only from the kit's components (`docs/ui/design-system.md`). No CSS, inline style, hex value or media query in a screen. A need the kit cannot express is a kit change first.
-- Dates go through `FormField` type `date` or `DateRangeField`, never `<input type="date">`.
+- Dates go through `FormField` type `date` or `DateRangeField`, never `<input type="date">`; months with their year through `FormField` type `month` or `MonthRangeField`, never `<input type="month">`.
 
 ## Direction and feel
 

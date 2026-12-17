@@ -85,11 +85,11 @@
   /* Shape and rhythm */
   --app-radius: 0.5rem;            /* buttons, inputs: 8px */
   --app-radius-sm: 0.25rem;        /* small controls: 4px */
-  --app-radius-lg: 0.75rem;        /* cards, dialogs, side panels: 12px; the radius grows with the surface */
+  --app-radius-lg: 0.75rem;        /* cards, dialogs: 12px; the radius grows with the surface */
   --app-radius-pill: 50rem;        /* badges, chips, avatars */
   --app-shadow-sm: 0 1px 2px rgba(15, 23, 42, .06);                /* cards in the page flow */
   --app-shadow-md: 0 4px 6px -1px rgba(15, 23, 42, .08), 0 2px 4px -2px rgba(15, 23, 42, .05);    /* dropdowns, tooltips */
-  --app-shadow-float: 0 10px 25px -5px rgba(15, 23, 42, .12), 0 8px 10px -6px rgba(15, 23, 42, .06); /* dialogs, side panels, the drawer */
+  --app-shadow-float: 0 10px 25px -5px rgba(15, 23, 42, .12), 0 8px 10px -6px rgba(15, 23, 42, .06); /* dialogs, the drawer */
   --app-motion: 250ms;             /* opening and closing only; the kit drops it under prefers-reduced-motion */
   --app-space-1: 0.25rem; --app-space-2: 0.5rem; --app-space-3: 1rem; --app-space-4: 1.5rem; --app-space-5: 2rem;
   --app-control-height: 2.25rem;   /* inputs and default buttons: at least 36px */

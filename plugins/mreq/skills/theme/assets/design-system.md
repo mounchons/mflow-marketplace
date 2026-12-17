@@ -18,7 +18,7 @@ The kit is static (HTML, CSS and JavaScript in `mreq/ui/theme/`) and is the refe
 - Devices: TODO (desktop and laptop only / plus tablet / every size including phones), per app when they differ; acceptance sizes: TODO (e.g. 1366×768, 1920×1080)
 - Breakpoints: TODO (default: ≥ 1280 px expanded menu · 768–1279 px icon rail · < 768 px drawer opened by ☰; the site navigation folds behind ☰ below 768 px)
 - Layout: fills the window; sidebar and content scroll separately; the top bar stays on top
-- Quick view: a section (one icon, a short summary) in a `Dialog`; a whole record in a `SidePanel`
+- Quick view: always in a `Dialog`, never in a panel from the side; its size is picked from the content (`sm` a few facts · `md` one section · `lg` the whole record, tables, tabs)
 - Icon sets: (none yet) <!-- one line per set when a page adds one: its keys, icons and Thai state words, e.g. coverages: คุ้มครอง / คุ้มครองบางส่วน / ไม่คุ้มครอง -->
 - Date format: TODO (default `DD/MM/YYYY`, ค.ศ., today in Asia/Bangkok). One setting in `datepicker.js` drives the DatePicker, table columns and every displayed date; values sent to a server are ISO `YYYY-MM-DD`
 - Users and roles: `mreq/ui/data/users.json` and `roles.json` (source in `mreq/ui/data/README.md`)
@@ -32,7 +32,7 @@ The kit is static (HTML, CSS and JavaScript in `mreq/ui/theme/`) and is the refe
 | Page frame of a public-facing app, top navigation, footer | `SiteShell` | same tokens and components; menu folds behind ☰ when narrow |
 | Page title, breadcrumb, main actions | `PageHeader` | one per page |
 | Filters above a list | `FilterPanel` | a panel of its own, never inside the table; collapsible; redraws only the list |
-| See a row's details without leaving the list | `QuickView` | an icon or the eye action opens a `Dialog` (one section) or a `SidePanel` (the whole record); real app: its endpoint checks the list's permission and scope |
+| See a row's details without leaving the list | `QuickView` | an icon (one section) or the eye action (the whole record) opens a `Dialog` in the size its content needs; real app: its endpoint checks the list's permission and scope |
 | Features people compare across rows (coverages, options, documents) | `DataTable` column format `icons` | icons from one icon set; state by shape and color; each icon can open its section in a `QuickView` |
 | Any list of records | `DataTable` | pager ‹ 1 … 4 5 6 … 20 ›, sort, page size; header search only on columns marked searchable (none: no search row); wide tables scroll inside their own box; the kit pages sample rows in the browser, the real app pages in the database |
 | Any input with label + validation | `FormField` | text, number, money, date, select, multiselect, textarea, checkbox, switch, file |
@@ -44,8 +44,7 @@ The kit is static (HTML, CSS and JavaScript in `mreq/ui/theme/`) and is the refe
 | A From and To pair of dates | `DateRangeField` | To earlier than From is refused under To |
 | Any action | `Button` | one primary per area; danger always behind `ConfirmDialog`; loading state |
 | Grouped content, KPI | `Card` | never a grid of cards for a back-office list of records |
-| A short form or a detail in a modal | `Dialog` | focus kept inside; backdrop does not close a form |
-| A record's details or edit form beside the list | `SidePanel` | slides in from the right; full width when narrow |
+| A record's details, a short form or a picker over the page | `Dialog` | `sm` 448, `md` 640 or `lg` 896 px, picked from the content (contract, "Size"); header and footer stay, the body scrolls; focus kept inside; backdrop does not close a form |
 | A message in place (load error, warning, note) | `Alert` | the result of an action is a `Toast` instead |
 | Sections of one record | `Tabs` | active tab in the URL |
 | More actions | `Dropdown` | items filtered by permission key |
@@ -78,6 +77,7 @@ The kit is static (HTML, CSS and JavaScript in `mreq/ui/theme/`) and is the refe
 - Do let color carry meaning, brightly: statuses, avatars, KPI tiles and category icons take their hues from the kit's dictionaries (`StatusBadge`, icon sets, the `person` format, the KPI strip); a page never picks a hue.
 - Don't put hex colors, inline styles, page-level CSS or page-level scripts in pages.
 - Don't build a table by hand, even a small one.
+- Don't open a record or a form in a panel that slides in from the side (SidePanel, offcanvas, drawer): it is a `Dialog` in the size its content needs, or a page.
 - Don't put a field's button (copy, open, generate, look up) under the field or on a line of its own; give it to `FormField` as `action`, which keeps the two on one line at every width.
 - Don't hide 5 fixed options or fewer in a dropdown; `FormField` shows them as radio buttons. Don't fill the picked one in solid primary: that is an action button.
 - Don't put more than 10 options in a plain select, and don't use `<datalist>`; `FormField` brings the searchable dropdown list.

@@ -2,7 +2,7 @@
 
 Each component is built once and reused everywhere. A contract says what the component takes, which states it must show, and how it behaves. How it looks (colors, type, shape, the icon library) is the kit's visual direction, decided in [visual-direction.md](visual-direction.md) and held in `tokens.css` and `app.css`; no contract fixes it. How the kit behaves at each width, and which sizes it is checked at, is in [responsive.md](responsive.md); the "Narrow" lines below are each component's part of it.
 
-**Where they live.** The kit is static: plain HTML pages, `app.css` for every component's look and layout, and three scripts for behaviour: `shell.js` (the shells, the current user and `kit.can`, the menu definition, `Dialog`, `SidePanel`, `QuickView`, `Toast`, `ConfirmDialog`, `Dropdown`, `SearchSelect`, `Tabs`, `Tooltip`, `StatusBadge` and the icon sets), `datatable.js` (`DataTable`, `FilterPanel`) and `datepicker.js` (`DatePicker`, `DateRangeField`, the date format). Bootstrap 5.3 from a CDN is the CSS and script base, colored by the token bridge in `tokens.css`. Pages use the components through markup and `data-*` attributes the scripts read; no page carries a script or style of its own.
+**Where they live.** The kit is static: plain HTML pages, `app.css` for every component's look and layout, and three scripts for behaviour: `shell.js` (the shells, the current user and `kit.can`, the menu definition, `Dialog`, `QuickView`, `Toast`, `ConfirmDialog`, `Dropdown`, `SearchSelect`, `Tabs`, `Tooltip`, `StatusBadge` and the icon sets), `datatable.js` (`DataTable`, `FilterPanel`) and `datepicker.js` (`DatePicker`, `DateRangeField`, the date format). Bootstrap 5.3 from a CDN is the CSS and script base, colored by the token bridge in `tokens.css`. Pages use the components through markup and `data-*` attributes the scripts read; no page carries a script or style of its own.
 
 **A behaviour spec for the real app.** Whoever builds the real app rebuilds each contract in its own stack. Where a behaviour serves data (paging, filtering, data scope, permission checks, quick-view content), the kit shows it on sample rows in the browser, and the real app does it on the server. Those lines are marked **Real app:**.
 
@@ -45,7 +45,7 @@ The frame of a public-facing app (`Frontend`, `Portal`, `Partner`…): a site fo
 
 The most important component; most back-office screens are a DataTable plus a FilterPanel.
 
-- **Input:** a table definition that `datatable.js` reads from a `<script type="application/json">` block beside the table (data, not code): `columns` (key, Thai header, width, align, sortable, searchable (default off), format: text/number/money/date/status/person/icons), `rows` (inline sample rows, or a JSON file under `mreq/ui/data/`), `pageSize`, `rowUrl` (optional), `rowActions` (optional, each with its permission key), `quickView` (optional: what a row and its icons open, see `QuickView`). A list has `rowUrl` or `quickView`, never both: `rowUrl` goes to another page, `quickView` opens in place, and a list with a quick view reaches a full page only through the panel's "เปิดหน้าเต็ม".
+- **Input:** a table definition that `datatable.js` reads from a `<script type="application/json">` block beside the table (data, not code): `columns` (key, Thai header, width, align, sortable, searchable (default off), format: text/number/money/date/status/person/icons), `rows` (inline sample rows, or a JSON file under `mreq/ui/data/`), `pageSize`, `rowUrl` (optional), `rowActions` (optional, each with its permission key), `quickView` (optional: what a row and its icons open, see `QuickView`). A list has `rowUrl` or `quickView`, never both: `rowUrl` goes to another page, `quickView` opens in place, and a list with a quick view reaches a full page only through the quick view's "เปิดหน้าเต็ม".
 - **Paging:** in the kit, `datatable.js` filters, sorts and pages the sample rows in the browser, to show the behaviour; enough sample rows (about 60) that the pager shows its gaps. **Real app:** server-side only, to keep database load and page weight low: the server receives `page`, `pageSize` (10/25/50/100), `sort`, `dir` and the filters, applies the filters and the sort, takes one page inside the database query, counts with the same filters, and returns the page with its total count. Never load all rows into memory or to the browser.
 - **Search:** `FilterPanel` is a separate panel above the table, for structured filters; it is never inside the table. The header search is optional: a search input under the header of each column marked `searchable`, debounced 400 ms. A page marks some columns, or none; with none, the search row is not rendered at all. **Real app:** both run on the server.
 - **State in the URL:** every filter, sort and page value is a query-string parameter (the script updates it with the History API), so a filtered view can be bookmarked, shared and reloaded.
@@ -145,7 +145,7 @@ The dropdown list with a search box, for choosing from a long list. Pages use it
 - **Search:** matches any part of the label, and of the code when options have one, ignoring upper and lower case. Nothing found says "ไม่พบ “<คำค้น>”".
 - **Keyboard and screen readers:** ↑ and ↓ move, Enter picks, Tab closes and goes on to the next field. Esc closes the list only, never the `Dialog` around it, and leaves the value as it was. A pick closes the list and returns focus to the field; in a multiselect the list stays open and each option has a checkbox. The closed field is a button named by the label and the value (`aria-haspopup="listbox"`, `aria-expanded`); the search box is a `combobox` that points at the active option (`aria-activedescendant`) of a `listbox`.
 - **Value:** the real `<select>` stays in the form, visually hidden, out of the tab order and `aria-hidden`, and holds the key; the kit follows its `change` and `reset`.
-- **In the kit:** `shell.js` turns every such select into a SearchSelect on load, and again whenever a `Dialog` or `SidePanel` fills its body, with the list placed inside that element. It searches the sample options in the browser. **Real app:** a list that grows with the data is searched and read on the server one page at a time, within the user's data scope, never loaded whole.
+- **In the kit:** `shell.js` turns every such select into a SearchSelect on load, and again whenever a `Dialog` fills its body, with the list placed inside that element. It searches the sample options in the browser. **Real app:** a list that grows with the data is searched and read on the server one page at a time, within the user's data scope, never loaded whole.
 - **States:** empty, picked, open, nothing found, invalid, disabled, read-only. The style guide shows each, and a select of 10 options beside one of 11.
 - **Narrow:** the list stays inside the window, and its rows are at least `--app-touch-target` tall.
 
@@ -196,7 +196,7 @@ The one date input of the kit. Pages use it only through `FormField` type `date`
   - It closes on a pick of a day, Today, Clear, Esc in the days view, a click outside, or Tab out of it. After a pick, focus returns to the text.
 - **Reset:** the owning form's reset (FilterPanel "ล้างตัวกรอง") returns the field to its default value and clears its message.
 - **States:** empty, filled, focus, invalid, with min and max, disabled, read-only; disabled and read-only turn the calendar button off. The style guide shows each state and the three calendar views.
-- **In the kit:** `datepicker.js` turns every date field into a DatePicker on load, and again whenever a `Dialog` or `SidePanel` fills its body, so a date field inside them gets it too.
+- **In the kit:** `datepicker.js` turns every date field into a DatePicker on load, and again whenever a `Dialog` fills its body, so a date field inside it gets it too.
 - **Real app:** the same behaviour in its stack. The visible text input carries the validation and its single message element; the hidden ISO input carries the value that binds, never the display text, whatever the server's culture; and the server checks the ISO value again (required, min, max).
 
 ## DateRangeField
@@ -242,31 +242,33 @@ Success, error, info. Raised by `kit.toast(tone, text)`, so any action can raise
 
 ## Dialog
 
-A modal with content: a short form, a detail view, a picker. `ConfirmDialog` is a Dialog that holds one sentence.
-- **Input:** title, body, footer buttons (the main action last, Cancel before it), size (`sm`, default, `lg`), busy.
-- **Behaviour:** on opening, focus goes to the first control inside, or to ×, and stays inside the dialog; on closing, it returns to the element that opened it. ×, Esc and Cancel close it. A click on the backdrop closes it only when it holds no form, so typed input is never lost by a stray click. While busy (its action runs), Esc and × do nothing and the main button shows loading. The page behind does not scroll.
-- **Use:** a form longer than about six fields, or anything holding a table, is a page or a `SidePanel` instead.
-- **Narrow:** never wider than the window minus 32 px. On phone sizes it fills the width; the header and footer stay and the body scrolls inside.
-- Bootstrap's modal; the kit's script fills its body.
+A modal over the page with content: a record's details, a short form, a picker. Records and forms that open over a page open here only: the kit has no panel that slides in from the side, because a narrow strip at the edge makes a record hard to read (the user's rule, 2026-12-17). "Drawer" means the sidebar's state in `AppShell` only. `ConfirmDialog` is a Dialog that holds one sentence.
+- **Input:** title, body, footer buttons (the main action last, Cancel before it), size, busy.
+- **Size:** whoever builds the page picks it from the content, without asking the user, and writes it in the page's row of the screen list (`Dialog lg`), where the user can change it in a word.
 
-## SidePanel
+  | Size | Width | For |
+  |---|---|---|
+  | `sm` (เล็ก) | 448 px | a question to confirm, a form of one or two short fields, a summary of about six facts |
+  | `md` (กลาง), the default | 640 px | a form of 3 to 8 fields, one section with more facts than that, a short list of up to three columns |
+  | `lg` (ใหญ่) | 896 px | a whole record, content with sections, `Tabs`, a table of four columns or more or a document, a form of more than 8 fields |
 
-A panel that slides in from the right over the page: a record's details, or a form that keeps the list in view. It is called SidePanel so that "drawer" keeps meaning the sidebar's state in `AppShell`. A row's details on a list open in it through `QuickView`.
-- **Input:** title, body, footer actions, width (`md` about 480 px, `lg` about 720 px).
-- **Behaviour:** a backdrop; ×, Esc and Cancel close it; focus goes in and back to the opener. A panel with unsaved changes asks before closing, through `ConfirmDialog`. It may put the open record in the URL (`?view=JOB-0012`) so a reload reopens it.
-- **Narrow:** full width below the drawer breakpoint.
-- Bootstrap's offcanvas (`offcanvas-end`); the kit's script fills its content.
+  Between two sizes, take the larger: easy reading comes first. The same content has the same size in the whole app, and the size does not change while the dialog is open (loading, another tab). What `lg` cannot hold without scrolling sideways, or a record of several large tables, is a page.
+- **Height:** as tall as its content, at most the window less 64 px. The header and the footer stay, and the body scrolls inside, at every width.
+- **Behaviour:** on opening, focus goes to the first control inside, or to ×, and stays inside the dialog; on closing, it returns to the element that opened it. ×, Esc and Cancel close it; with unsaved changes in a form they ask first, through `ConfirmDialog`. A click on the backdrop closes it only when it holds no form, so typed input is never lost by a stray click. While busy (its action runs), Esc and × do nothing and the main button shows loading. The page behind does not scroll.
+- **Use:** a record with several parts to edit, or a form that edits a table of lines, is a page instead.
+- **Narrow:** never wider than the window minus 32 px. On phone sizes every size fills the width.
+- Bootstrap's modal (`modal-dialog-scrollable`, its width from the size); the kit's script fills its body.
 
 ## QuickView
 
-A record, or one section of it, shown over the page the user is on, so a list keeps its place while its details are read. On a list page it is the default way to see a row's details. A separate detail page is for what a panel cannot hold, a link to share, or printing.
+A record, or one section of it, shown over the page the user is on, so a list keeps its place while its details are read. On a list page it is the default way to see a row's details. A separate detail page is for what an `lg` Dialog cannot hold, a link to share, or printing.
 
 - **Openers:** an icon in an `icons` cell (opens that key's section), the row action "ดูรายละเอียด" with an eye icon (the whole record), or a link in a cell such as the record's name. A click elsewhere on the row may open the record too (the list then has no `rowUrl`), but the link or the eye action is always there, because a row is not a keyboard target.
-- **Where it opens:** one section or a short summary (a coverage's limit and conditions; about six facts, no table) opens in a `Dialog` (`sm` or default). The whole record, or content with a table, `Tabs` or a form, opens in a `SidePanel` (`md`, or `lg` with a table). A page may choose the other one for a reason it writes in its row of the screen list.
-- **Content:** built from the kit: `DetailView`, and inside a `SidePanel` also `Tabs` or a small `DataTable`. In the kit, `shell.js` fills it from the sample row (or a sample JSON file) after a short `Loading` skeleton. A section the user may not see (`kit.can` says no) has no icon, and restricted fields are left out, as `DetailView` says. **Real app:** the content comes from an endpoint of the list's page, one per opener kind (`GET <route>/<id>/quick` for the record, `GET <route>/<id>/quick/<section>` for a section); it checks the list's view permission and applies the same data scope, so a typed URL for a row outside the scope gets 403, and a hidden section's endpoint returns 403 too.
-- **Behaviour:** the body shows a `Loading` skeleton, then the content. A load error shows an `Alert` with "ลองใหม่" inside the Dialog or SidePanel, never a `Toast`. The list behind keeps its filters, sort, page and scroll, and closing returns focus to the opener. The title repeats what was opened ("ความคุ้มครองอุบัติเหตุ · แพกเกจ PKG-0012") and, for an icon, its state. The footer holds the record's main action when `kit.can` grants it (such as "แก้ไข" or "เลือกแพกเกจนี้") and, in a SidePanel, "เปิดหน้าเต็ม" when a detail page exists. A SidePanel quick view puts the record in the URL (`?view=<id>`, plus `&section=<key>` when opened on a section) so a reload or a shared link reopens it; a Dialog quick view adds nothing to the URL.
+- **Where it opens:** always in a `Dialog`, in the size its content needs (`Dialog`, "Size"): one section or a short summary (a coverage's limit and conditions; about six facts, no table) is `sm`, a longer section `md`; the whole record, or content with a table or `Tabs`, is `lg`.
+- **Content:** built from the kit: `DetailView`, and in an `lg` Dialog also `Tabs` or a small `DataTable`. In the kit, `shell.js` fills it from the sample row (or a sample JSON file) after a short `Loading` skeleton. A section the user may not see (`kit.can` says no) has no icon, and restricted fields are left out, as `DetailView` says. **Real app:** the content comes from an endpoint of the list's page, one per opener kind (`GET <route>/<id>/quick` for the record, `GET <route>/<id>/quick/<section>` for a section); it checks the list's view permission and applies the same data scope, so a typed URL for a row outside the scope gets 403, and a hidden section's endpoint returns 403 too.
+- **Behaviour:** the body shows a `Loading` skeleton, then the content. A load error shows an `Alert` with "ลองใหม่" inside the Dialog, never a `Toast`. The list behind keeps its filters, sort, page and scroll, and closing returns focus to the opener. The title repeats what was opened ("ความคุ้มครองอุบัติเหตุ · แพกเกจ PKG-0012") and, for an icon, its state. The footer holds the record's main action when `kit.can` grants it (such as "แก้ไข" or "เลือกแพกเกจนี้") and "เปิดหน้าเต็ม" when a detail page exists. A quick view of the whole record is in the URL (`?view=<id>`, plus `&section=<key>` when opened at a section of it), so a reload or a shared link reopens it; one of a single section adds nothing to the URL.
 - **States:** loading, content, load error with retry, and an empty section ("—" values, or `EmptyState` for a section with nothing in it). The style guide shows the error state with a sample that fails on purpose.
-- **Narrow:** as `Dialog` and `SidePanel`.
+- **Narrow:** as `Dialog`.
 
 ## Alert
 
@@ -294,7 +296,7 @@ An inline message in a page or a section.
 
 ## Tooltip
 
-A short label on hover and on keyboard focus: an icon-only button, the sidebar rail, a cut-off cell. It is never the only place important information lives, and never sits on a disabled element (wrap it). Screen readers get the same text through `aria-label` or `aria-describedby`. **Narrow:** touch has no hover, so the information must also be reachable another way (a `QuickView`, or the full text on the detail page). Bootstrap's tooltip, set up by `shell.js` on load and whenever a `Dialog` or `SidePanel` fills its body.
+A short label on hover and on keyboard focus: an icon-only button, the sidebar rail, a cut-off cell. It is never the only place important information lives, and never sits on a disabled element (wrap it). Screen readers get the same text through `aria-label` or `aria-describedby`. **Narrow:** touch has no hover, so the information must also be reachable another way (a `QuickView`, or the full text on the detail page). Bootstrap's tooltip, set up by `shell.js` on load and whenever a `Dialog` fills its body.
 
 ## Loading
 
@@ -302,7 +304,7 @@ Three forms: a spinner inside a `Button` while its action runs; a thin bar at th
 
 ## DetailView
 
-The read-only view of one record: label and value pairs in the kit's grid, grouped into `Card`s by section. Values use the kit's formats (money, the project date format, `StatusBadge`); an empty value shows "—". A field the user may not see is left out, never blanked (in the kit through `data-can`; **Real app:** the server leaves it out of the response). A link or a code the user takes elsewhere has its copy button on the same line: a link is a read-only `FormField` with `action` over the whole row, a short code is its text with an icon-only button right after it ("A field with a button"). **Narrow:** one column, each label above its value.
+The read-only view of one record: label and value pairs in the kit's grid, grouped into `Card`s by section. Values use the kit's formats (money, the project date format, `StatusBadge`); an empty value shows "—". A field the user may not see is left out, never blanked (in the kit through `data-can`; **Real app:** the server leaves it out of the response). In a `Dialog` the pairs follow the dialog's own box, whose body is a size container: one column in `sm`, two in `md`, three in `lg`. A link or a code the user takes elsewhere has its copy button on the same line: a link is a read-only `FormField` with `action` over the whole row, a short code is its text with an icon-only button right after it ("A field with a button"). **Narrow:** one column, each label above its value.
 
 ## SidebarMenu
 

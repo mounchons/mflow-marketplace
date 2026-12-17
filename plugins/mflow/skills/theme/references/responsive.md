@@ -21,7 +21,7 @@ Ask also for the **acceptance sizes**: the window sizes the customer will test o
 
 Two mechanisms, each with its own job:
 - **Window width** (media queries) drives the shell: the sidebar state, main padding, and the top bar on phones.
-- **Content width** (container queries on the main area) drives everything inside a page. The sidebar state changes the content width without changing the window, so a filter grid must follow its own box, not the window. A form in a `Dialog` or `SidePanel` follows its own box too, never the main area behind it (component-contracts.md, "Form grid").
+- **Content width** (container queries on the main area) drives everything inside a page. The sidebar state changes the content width without changing the window, so a filter grid must follow its own box, not the window. A form in a `Dialog` follows its own box too, never the main area behind it (component-contracts.md, "Form grid").
 
 Default table, written into design-system.md Decisions:
 

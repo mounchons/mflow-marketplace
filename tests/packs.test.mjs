@@ -380,3 +380,26 @@ test("a field's button is on the input's line, never under it, in both kits", ()
   assert.match(css, /\.app-field-line \{[^}]*flex-wrap: nowrap;/);
   assert.match(css, /\.app-field-line > :is\(input[^{]*\{ flex: 1 1 0; width: auto; min-width: 0; \}/);
 });
+
+// 0.83.0, the user's word 2026-12-17: details open in a modal whose size the AI picks, never in a panel from the side.
+test("details and forms over a page open in a Dialog of three sizes, with no side panel, in both kits", () => {
+  const plugins = path.join(SCRIPTS, "..", "..");
+  const read = (f) => fs.readFileSync(path.join(plugins, f), "utf8");
+  for (const kit of ["mflow", "mreq"]) {
+    const theme = `${kit}/skills/theme`;
+    const contract = read(`${theme}/references/component-contracts.md`);
+    assert.doesNotMatch(contract, /SidePanel|offcanvas-end/, kit);
+    const dialog = contract.slice(contract.indexOf("## Dialog"), contract.indexOf("## QuickView"));
+    for (const size of [/`sm` \(เล็ก\) \| 448 px/, /`md` \(กลาง\), the default \| 640 px/, /`lg` \(ใหญ่\) \| 896 px/]) assert.match(dialog, size, kit);
+    assert.match(dialog, /picks it from the content, without asking the user/, kit);
+    assert.match(dialog, /body scrolls inside, at every width/, kit);
+    assert.match(dialog, /unsaved changes in a form they ask first/, kit);
+    assert.match(contract.slice(contract.indexOf("## QuickView")), /always in a `Dialog`, in the size its content needs/, kit);
+    assert.match(read(`${theme}/assets/ui-rule.md`), /never a panel that slides in from the side/, kit);
+    assert.match(read(`${theme}/assets/design-system.md`), /- Don't open a record or a form in a panel that slides in from the side/, kit);
+    assert.match(read(`${theme}/references/house-style.md`), /\*\*Dialog:\*\*.*448, 640 or 896px wide by its content/, kit);
+  }
+  assert.match(read("mflow/skills/theme/SKILL.md"), /gap list naming each screen that opens a side panel and the size its content needs/);
+  assert.match(read("mflow/skills/screen/SKILL.md"), /Pick each size from the content yourself/);
+  assert.match(read("mflow/skills/review/SKILL.md"), /never in a panel from the side \(a kit that still has `SidePanel` is one finding/);
+});

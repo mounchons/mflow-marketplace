@@ -1,4 +1,4 @@
-/* form.css — how the fields of a form sit in a dialog, a side panel or a card, a field with a button, the list of SearchSelect, ChoiceButtons and CheckButtons.
+/* form.css — how the fields of a form sit in a dialog or a card, a field with a button, the list of SearchSelect, ChoiceButtons and CheckButtons.
    Copy into the kit's stylesheet (app.css in mvc-htmx), after tokens.css. Tokens only: no hex values here.
    The columns follow the form's own box, never the page: a page grid inside a dialog on a wide window
    put four fields of about 100px on one row. Rules: "Form grid" in references/component-contracts.md. */

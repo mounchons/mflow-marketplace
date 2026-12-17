@@ -80,11 +80,11 @@ Common icons: house, gauge (dashboard), truck, file-invoice, receipt, users, use
 
 ## Shape and depth
 
-- Radius: 4px small controls, 8px buttons and inputs, 12px cards, dialogs and side panels, full for chips, badges and avatars.
+- Radius: 4px small controls, 8px buttons and inputs, 12px cards and dialogs, full for chips, badges and avatars.
 - Spacing on a 4-point scale (4, 8, 12, 16, 24, 32, 48).
-- Cards in the page flow: white, 1px `--app-border`, `--app-shadow-sm` (the kit's `--sh-sm`). The filter card and the table card are flatter: 1px border, radius 8px, no shadow. Only what floats has a deeper shadow: dropdowns and tooltips `--app-shadow-md` (`--sh-md`); dialogs, side panels and the drawer `--app-shadow-float` (`--sh-lg`).
+- Cards in the page flow: white, 1px `--app-border`, `--app-shadow-sm` (the kit's `--sh-sm`). The filter card and the table card are flatter: 1px border, radius 8px, no shadow. Only what floats has a deeper shadow: dropdowns and tooltips `--app-shadow-md` (`--sh-md`); dialogs and the drawer `--app-shadow-float` (`--sh-lg`).
 - Gradients are identity marks only: the brand tile and the initials avatars. Never on cards, buttons or page backgrounds.
-- Motion: drawers and panels slide in over 250ms; the backdrop is navy at 50%.
+- Motion: dialogs fade in and the menu drawer slides in over 250ms; the backdrop is navy at 50%.
 
 ## Navigation
 
@@ -128,4 +128,4 @@ Common icons: house, gauge (dashboard), truck, file-invoice, receipt, users, use
 - **Tabs:** underlined; the active tab in `--app-primary-text` with a primary underline; a count pill beside each label.
 - **Filter chips:** an active filter is a 24px chip, radius 4px, `--app-primary-subtle` behind it, the label in `--app-primary-text` 12 / 500, and a × button to remove it.
 - **Pager:** 32px squares with no frame, each on its own (not a joined bar): the current page filled in primary, the other pages in `--app-text` with a `--app-bg` hover, ‹ and › muted when off.
-- **Dialog and SidePanel:** radius 12px, `--app-shadow-float`, the navy backdrop. Dialogs are 448, 640 or 896px wide; their fields sit in the form grid of assets/form.css, 14px between rows and 16px between columns, section headings with a hairline under them.
+- **Dialog:** radius 12px, `--app-shadow-float`, the navy backdrop; 448, 640 or 896px wide by its content (the user's rule, 2026-12-17: details open in a modal, never in a panel from the side); their fields sit in the form grid of assets/form.css, 14px between rows and 16px between columns, section headings with a hairline under them.

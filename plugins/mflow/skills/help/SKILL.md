@@ -35,18 +35,20 @@ If `$ARGUMENTS` describes a situation, recommend the one command that fits and t
 | Change colors, fonts or a shared component | `/mflow:theme update <what>` |
 | The kit has no ☰ menu, or pages do not reflow on small windows | `/mflow:theme update responsive` |
 | Which topics should be discussed before building? | `/mflow:discuss` shows the agenda; `/mflow:discuss agenda` builds or refreshes it |
-| The kit lacks the pager, optional header search, date picker, Button, Card, Dialog, SidePanel, Alert, Tabs, Dropdown, Tooltip, Loading or DetailView, or QuickView and the table icon column | `/mflow:theme update components` |
+| The kit lacks the pager, optional header search, date picker, Button, Card, Dialog, Alert, Tabs, Dropdown, Tooltip, Loading or DetailView, or QuickView and the table icon column | `/mflow:theme update components` |
 | A choice of 5 options or fewer is still a dropdown | `/mflow:theme update components`, then `/mflow:screen <name> …` for each screen it names |
 | Checkboxes do not match the radio buttons, or are the browser's own | `/mflow:theme update components`, then `/mflow:screen <name> …` for each screen it names |
 | A select with more than 10 options cannot be searched | `/mflow:theme update components`, then `/mflow:screen <name> …` for each screen it names |
 | Give the kit mflow's house style (navy sidebar, white top bar, sky blue, IBM Plex Sans Thai, Font Awesome) with the customer's colors, or redo the look (with the interface-design skill when installed) | `/mflow:theme update look` |
+| Details open in a panel from the side, hard to read | `/mflow:theme update components`, then `/mflow:screen <name> …` for the screens it lists |
 | Dialog fields are squeezed into narrow columns, or a quick view cannot open the records it names | `/mflow:theme update components`, then `/mflow:screen <name> …` for the links each screen needs |
 | The top bar lacks search, the scope chip or the user block, or phones need a bottom tab bar | `/mflow:theme update components` |
 | The kit looks grey: statuses share one color, no colored avatars or KPI icon tiles | `/mflow:theme update look` for the bright hues, then `/mflow:theme update components` for the status colors, avatars and KPI tiles |
 | Change the date format (pattern or ค.ศ./พ.ศ.) or get the English and Thai date picker | `/mflow:theme update date-picker` |
+| Pick a month and a year without a day (a tax month, a period, a report's month) | `/mflow:theme update date-picker` if the kit has no `MonthPicker`, then `/mflow:screen <name> …` |
 | List the screens for a release | `/mflow:screen inventory` |
 | Build or change a prototype screen | `/mflow:screen <name> <what>` |
-| Let people see a row's details without leaving the list (icons that open a dialog, a side panel for the record) | `/mflow:screen <name> <what to show in place>` |
+| Let people see a row's details without leaving the list (icons that open one section, the eye for the whole record, each in a dialog) | `/mflow:screen <name> <what to show in place>` |
 | Just met the customer about the prototype | `/mflow:review-notes @notes` |
 | Tell or teach Claude how you like systems built (pages, linking, lists, forms, master data, permissions), for every project | `/mflow:style <your words>`, `/mflow:style learn <old project path>`, `/mflow:style explain`, `/mflow:style check` (review every topic for contradictions); a new project gets it from `/mflow:init` (or `/mflow:style use`), and propose, apply (Codex too) and review follow it; an older project without `docs/style/` keeps its own screens |
 | A rule crosses screens or is costly if wrong | `/mflow:hotspot <idea> [@files]` |

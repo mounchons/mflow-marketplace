@@ -9,7 +9,7 @@
 
 - The kit decides; this file only mirrors it. The house style of mflow wins where it and the interface-design skill disagree: the navy sidebar is the one bold place, the bright hues (`--app-hue-*`) color what carries meaning (statuses, avatars, KPI tiles, category icons, counter badges), and token names stay `--app-*`.
 - Screens are assembled only from the kit's components (`docs/ui/design-system.md`). No CSS, inline style, hex value or media query in a screen. A need the kit cannot express is a kit change first.
-- Dates go through `FormField` type `date` or `DateRangeField`, never `<input type="date">`.
+- Dates go through `FormField` type `date` or `DateRangeField`, never `<input type="date">`; months with their year through `FormField` type `month` or `MonthRangeField`, never `<input type="month">`.
 
 ## Direction and feel
 
@@ -19,9 +19,9 @@
 
 ## Depth and spacing
 
-- Depth: borders-only in the page flow (1px `--app-border`); the filter card and the table card are flat (radius 8px, no shadow); only what floats has a shadow (`--app-shadow-md` dropdowns and tooltips, `--app-shadow-float` dialogs, side panels and the drawer).
+- Depth: borders-only in the page flow (1px `--app-border`); the filter card and the table card are flat (radius 8px, no shadow); only what floats has a shadow (`--app-shadow-md` dropdowns and tooltips, `--app-shadow-float` dialogs and the drawer).
 - Spacing: base 4px; steps 4 · 8 · 12 · 16 · 24 · 32. Panels pad 12px 16px; the main area pads per `--app-main-pad-x` and `-y`.
-- Radius: 4px small controls and chips · 8px buttons, inputs, filter and table cards · 12px other cards, dialogs, side panels · full for badges and avatars.
+- Radius: 4px small controls and chips · 8px buttons, inputs, filter and table cards · 12px other cards, dialogs · full for badges and avatars.
 
 ## Hierarchy
 
@@ -42,9 +42,9 @@
 - DataTable: a second card; head strip (title 15 / 600, meta 12 muted, tools right); header 34px white, sticky, labels 11 / 500 tracked muted; header search row 40px on `--app-bg` with white inputs; rows 52px, 12px side padding, hairline between, hover `--app-surface-muted`, selected `--app-primary-subtle`; second line 12px muted; codes mono 12 / 500 `--app-primary-text`; footer: page size, "แสดง 1–20 จาก N รายการ", pager of 32px squares, current page in primary.
 - Row actions: icon-only buttons side by side in the first column (before the icons, row number and code; never at the row's end), 28px, no frame, muted icon, `--app-bg` hover, 4px apart, tooltip each; view, edit, others, danger last. Not grouped into a dropdown until the user asks.
 - SidebarMenu: navy; items 32px on a wide screen (40px in the rail and the drawer), icon 16px, label 13 / 500, radius 4px, padded 0 8px, 2px apart; group headings 11 / 500 tracked muted, 16px 20px 4px. Breadcrumb 12px, current page 500.
-- Dialog: 448, 640 or 896px; fields in the form grid, two to a row (one when the form's box is under 480px), gap 14px 16px, long fields alone, sections with a heading above about 8 fields.
+- Dialog: 448, 640 or 896px, by its content; details and forms open here, never in a panel from the side; fields in the form grid, two to a row (one when the form's box is under 480px), gap 14px 16px, long fields alone, sections with a heading above about 8 fields.
 - StatusBadge: a pill in the status's hue (tint, dot, label); two statuses never share a hue.
-- Motion: 250ms for dialogs, side panels and the drawer; 120–150ms for hover and press; ease-out; nothing on page load.
+- Motion: 250ms for dialogs and the drawer; 120–150ms for hover and press; ease-out; nothing on page load.
 
 ## Project additions
 

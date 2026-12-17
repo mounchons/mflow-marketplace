@@ -16,7 +16,7 @@
 - Breakpoints: TODO (default: ≥ 1280 px expanded menu · 768–1279 px icon rail · < 768 px drawer opened by ☰)
 - Layout: fills the window; sidebar and content scroll separately; the top bar stays on top
 - Row actions: inline (each action its own icon button in the row's first column, view, edit, others, danger last); `grouped` into a `Dropdown` only when the user asks
-- Quick view: a section (one icon, a short summary) in a `Dialog`; a whole record in a `SidePanel`; a linked record opens its own quick view on top, two layers at most
+- Quick view: always in a `Dialog`, never in a panel from the side; its size is picked from the content (`sm` a few facts · `md` one section · `lg` the whole record, tables, tabs); a linked record opens its own quick view on top, two layers at most
 - Icon sets: (none yet) <!-- one line per set when a screen adds one: its keys, icons and Thai state words, e.g. coverages: คุ้มครอง / คุ้มครองบางส่วน / ไม่คุ้มครอง -->
 - Date format: TODO (default `DD/MM/YYYY`, ค.ศ., today in Asia/Bangkok). One setting in the kit's format module drives the DatePicker, table columns and every displayed date; values sent to the server are ISO `YYYY-MM-DD`
 - Design skill: interface-design (or `frontend-design (interface-design not installed, the user's b, <date>)`; skills/theme/references/visual-direction.md, "Design skills")
@@ -29,22 +29,23 @@
 | Page frame, ☰ menu toggle, top bar | `AppShell` | in the layout only; screens fill the main area |
 | Page title, breadcrumb, main actions | `PageHeader` | one per page |
 | Filters above a list | `FilterPanel` | a panel of its own, never inside the table; collapsible; refreshes only the list, no full page reload |
-| See a row's details without leaving the list | `QuickView` | an icon or the eye action opens a `Dialog` (one section) or a `SidePanel` (the whole record); endpoint checks the list's permission and scope |
+| See a row's details without leaving the list | `QuickView` | an icon (one section) or the eye action (the whole record) opens a `Dialog` in the size its content needs; endpoint checks the list's permission and scope |
 | A record named inside another record's details | `QuickView`, "Linked records" | its code opens its own quick view on top; a button such as "ไปหน้าใบแจ้งหนี้" goes to its page; its own permission and scope; plain text for a reader who may not open it |
 | Features people compare across rows (coverages, options, documents) | `DataTable` column format `icons` | icons from one icon set; state by shape and color; each icon can open its section in a `QuickView` |
 | Any list of records | `DataTable` | server-side paging in the database, pager ‹ 1 … 4 5 6 … 20 ›, sort, page size; header search only on columns marked searchable (none: no search row); wide tables scroll inside their own box |
 | Any input with label + validation | `FormField` | text, number, money, date, select, multiselect, textarea, checkbox, switch, file |
-| The fields of a create or edit dialog or side panel | the form grid (`.app-form-grid`) | two to a row, one in a narrow box; a name, an address, a textarea or a long help text alone on its row; fields used together side by side; more than about 8 fields in sections; three to a row only for short amounts in an `lg` dialog |
+| The fields of a create or edit dialog | the form grid (`.app-form-grid`) | two to a row, one in a narrow box; a name, an address, a textarea or a long help text alone on its row; fields used together side by side; more than about 8 fields in sections; three to a row only for short amounts in an `lg` dialog |
 | A button that works on one field (copy a link, open it, generate, look up, scan) | `FormField` with `action` | on the input's own line, after it, or before it when it is pressed first; never under it; a link to copy is the same field, read-only |
 | A choice among at most 5 | `FormField` type `select` | fixed options, the empty choice counted: the kit `ChoiceButtons`, radio buttons all in view; statuses as pills in their hues, options with a description as cards |
 | Ticking several of a few, or one yes or no | `FormField` type `multiselect` or `checkbox` | the kit `CheckButtons`: the same buttons with a square box; fixed options, at most 10 in a form and 5 in a filter; in a table the box alone (`.app-check`) |
 | A choice from a long list | `FormField` type `select` or `multiselect` | more than 10 options, or a list that grows with the data: the kit `SearchSelect`, a dropdown list with a search box; 6 to 10 fixed options: a plain select |
 | One date | `FormField` type `date` | the kit `DatePicker`: typed in the project date format or picked from an English and Thai calendar; value ISO |
+| One month with its year (a tax month, a period, the month of a report) | `FormField` type `month` | the kit `MonthPicker`: the 12 months of a year, English over Thai; shown "ธันวาคม 2026" (or พ.ศ.); value `YYYY-MM`; a select of months is only for a month without a year |
+| A From and To pair of months | `MonthRangeField` | To offers no month before From; the range runs to the last day of To |
 | A From and To pair of dates | `DateRangeField` | To earlier than From is refused under To |
 | Any action | `Button` | one primary per area; danger always behind `ConfirmDialog`; loading state |
 | Grouped content, KPI | `Card` | never a grid of cards for a list of records |
-| A short form or a detail in a modal | `Dialog` | focus kept inside; backdrop does not close a form |
-| A record's details or edit form beside the list | `SidePanel` | slides in from the right; full width when narrow |
+| A record's details, a short form or a picker over the page | `Dialog` | `sm` 448, `md` 640 or `lg` 896 px, picked from the content (contract, "Size"); header and footer stay, the body scrolls; focus kept inside; backdrop does not close a form |
 | A message in place (load error, warning, note) | `Alert` | the result of an action is a `Toast` instead |
 | Sections of one record | `Tabs` | active tab in the URL |
 | More actions | `Dropdown` | items filtered by permission; `PageHeader` secondary actions; a row's actions only when Decisions says `Row actions: grouped` |
@@ -80,7 +81,8 @@
 - Don't put a field's button (copy, open, generate, look up) under the field or on a line of its own; give it to `FormField` as `action`, which keeps the two on one line at every width.
 - Don't hide 5 fixed options or fewer in a dropdown; `FormField` shows them as radio buttons. Don't fill the picked one in solid primary: that is an action button.
 - Don't put more than 10 options in a plain select, and don't use `<datalist>`; `FormField` brings the searchable dropdown list.
-- Don't use the browser's `<input type="date">`, and don't format a date in a screen; dates go through `FormField` type `date` and the kit's date format.
+- Don't use the browser's `<input type="date">` or `<input type="month">`, and don't format a date or a month in a screen; dates go through `FormField` type `date`, months with their year through type `month`, and both show in the kit's format.
+- Don't open a record or a form in a panel that slides in from the side (SidePanel, offcanvas, drawer): it is a `Dialog` in the size its content needs, or a page.
 - Don't write media or container queries, fixed pixel widths or page-level grids in screens. Forms, filters and dashboards reflow through the kit's grids; the page's filter grid never goes inside a dialog.
 - Don't compare role names in views or controllers. Check a `Permissions` key with `ICurrentUser.Can(...)`; the endpoint carries the same key.
 

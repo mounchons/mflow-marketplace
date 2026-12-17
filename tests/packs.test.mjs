@@ -401,5 +401,5 @@ test("details and forms over a page open in a Dialog of three sizes, with no sid
   }
   assert.match(read("mflow/skills/theme/SKILL.md"), /gap list naming each screen that opens a side panel and the size its content needs/);
   assert.match(read("mflow/skills/screen/SKILL.md"), /Pick each size from the content yourself/);
-  assert.match(read("mflow/skills/review/SKILL.md"), /never in a panel from the side \(a kit that still has `SidePanel` is one finding/);
+  assert.match(read("mflow/skills/review/SKILL.md"), /never in a panel from the side that the diff adds \(while the kit still has `SidePanel` this is one minor finding .* before the diff is none\)/);
 });

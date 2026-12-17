@@ -34,6 +34,7 @@
 
 - Button: 32px high (`--app-control-height`), 28px small, radius 8px, 600; one solid primary per area, the rest outline or ghost.
 - Input: 32px, radius 8px, filled everywhere (`--app-control-bg`, no frame until hover); focus white + primary border + 3px focus ring; invalid white + danger border.
+- Field with a button (`FormField` `action`): copy, open, generate, look up: input and button on one line at every width, 8px apart, same height; the button outline with its icon, after the input (before it when pressed first); icon only when the line is at most 320px wide. Never under the input, never joined into one bar.
 - Short choice (`ChoiceButtons`): at most 5 fixed options, the empty one counted, are radio buttons in view: separate 32px buttons with a ring that becomes a tick, the picked one in the primary tint with the same 1px border as the others, never thicker; statuses as pills in their hues; cards with an icon and a line when a description helps. Never a solid fill or a joined bar.
 - Checkbox (`CheckButtons`): the same buttons, pills and cards with a 16px square box, radius 4px, instead of the ring; one yes or no is one button; in a table the box alone, with a dash for some of the rows.
 - Select: 6 to 10 fixed options plain; more, or a list that grows with the data, a dropdown list with a search box on top (`SearchSelect`): closed it looks like the plain one; open a white box, 1px border, radius 8px, `--app-shadow-md`, rows 32px, about 8 in view, the picked row in the primary tint.

@@ -1,4 +1,4 @@
-/* form.css — how the fields of a form sit in a dialog, a side panel or a card, the list of SearchSelect, ChoiceButtons and CheckButtons.
+/* form.css — how the fields of a form sit in a dialog, a side panel or a card, a field with a button, the list of SearchSelect, ChoiceButtons and CheckButtons.
    Copy into the kit's stylesheet (app.css in mvc-htmx), after tokens.css. Tokens only: no hex values here.
    The columns follow the form's own box, never the page: a page grid inside a dialog on a wide window
    put four fields of about 100px on one row. Rules: "Form grid" in references/component-contracts.md. */
@@ -27,6 +27,21 @@
   border-bottom: 1px solid var(--app-border);
   color: var(--app-heading);
   font-weight: 600;
+}
+
+/* A field with a button: the input and the button that works on its value, always on one line. Markup:
+   <label for="x">…</label>
+   <div class="app-field-line"><input class="form-control" id="x" …>
+     <button type="button" class="btn btn-outline-primary" aria-label="…">icon <span class="app-field-line-text">…</span></button></div>
+   help text or message. A button that comes before the input is written before it, so Tab follows the screen. */
+.app-field-line { container-type: inline-size; display: flex; flex-wrap: nowrap; align-items: stretch; gap: .5rem; }
+.app-field-line > * { flex: none; }
+.app-field-line > :is(input, select, textarea, .app-search-select) { flex: 1 1 0; width: auto; min-width: 0; }   /* the input shrinks, the button never wraps under it */
+.app-field-line > input[readonly] { text-overflow: ellipsis; }
+.app-field-line:has(> textarea) { align-items: flex-start; }
+.app-field-line > :is(button, a) { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; white-space: nowrap; }
+@container (max-width: 320px) {                   /* the line itself: the icon stays, the text is left to screen readers */
+  .app-field-line :is(svg, i) + .app-field-line-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* SearchSelect: the closed field is a button with .form-select, so it looks like every other select */

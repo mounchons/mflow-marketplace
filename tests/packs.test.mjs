@@ -359,3 +359,24 @@ test("row actions sit in the table's first column, never at the row's end", () =
   assert.match(read("SKILL.md"), /in the table's first column, with the gap list naming each screen/);
   assert.match(read("assets/data-list.css"), /\.app-row-actions \{[^}]*justify-content: flex-start;/);
 });
+
+// 0.81.0, the user's word 2026-12-16: a button that works on one field sits on the input's own line.
+test("a field's button is on the input's line, never under it, in both kits", () => {
+  const plugins = path.join(SCRIPTS, "..", "..");
+  const read = (f) => fs.readFileSync(path.join(plugins, f), "utf8");
+  for (const kit of ["mflow", "mreq"]) {
+    const theme = `${kit}/skills/theme`;
+    const contract = read(`${theme}/references/component-contracts.md`);
+    assert.match(contract, /^### A field with a button\r?$/m, kit);
+    assert.match(contract, /\*\*One line, at every width:\*\*/, kit);
+    assert.match(contract.slice(contract.indexOf("## DetailView")), /copy button on the same line/, kit);
+    assert.match(read(`${theme}/references/house-style.md`), /\*\*A field with a button\*\*.*Never under the input/, kit);
+    assert.match(read(`${theme}/assets/ui-rule.md`), /`FormField` `action`.*never under the input/, kit);
+    assert.match(read(`${theme}/assets/design-system.md`), /`FormField` with `action`/, kit);
+  }
+  assert.match(read("mflow/skills/theme/SKILL.md"), /gap list naming each screen whose copy, open, generate or look-up button sits under its input/);
+  assert.match(read("mflow/skills/review/SKILL.md"), /on the input's own line through `FormField` `action`/);
+  const css = read("mflow/skills/theme/assets/form.css");
+  assert.match(css, /\.app-field-line \{[^}]*flex-wrap: nowrap;/);
+  assert.match(css, /\.app-field-line > :is\(input[^{]*\{ flex: 1 1 0; width: auto; min-width: 0; \}/);
+});

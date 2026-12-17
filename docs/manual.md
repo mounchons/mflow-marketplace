@@ -3,7 +3,7 @@
 | รายการ | ค่า |
 |---|---|
 | เอกสาร | คู่มือการใช้งานและลำดับการใช้คำสั่ง |
-| เวอร์ชัน plugin | 0.80.3 |
+| เวอร์ชัน plugin | 0.81.0 |
 | วันที่ | 2026-10-19 |
 | อ่านคู่กับ | `docs/requirement.md` (ทำไมถึงออกแบบแบบนี้), `plugins/mflow/README.md` (ติดตั้งและโครงสร้าง) |
 
@@ -1042,10 +1042,11 @@ briefing ของ session ถัดไป (เป็นส่วนแยก �
 
 > **stack ตรงกับ template:** ถ้าเลือก profile `mvc-htmx` หรือ `react-vite` `/mflow:discuss tech-stack` จะแสดงทุกข้อของแพ็ก `foundation` เป็นตารางแยกตามหมวดในแชตก่อนเขียนไฟล์ แล้วถาม a) ใช้ทั้งหมด b) ใช้ยกเว้นข้อที่บอก c) ไม่ใช้ template
 
-## 8. ข้อควรระวังที่ทราบแล้ว (0.80.3)
+## 8. ข้อควรระวังที่ทราบแล้ว (0.81.0)
 
 | เรื่อง | ทำอย่างไรตอนนี้ |
 |---|---|
+| ปุ่มที่คู่กับช่องกรอกอยู่บรรทัดเดียวกับช่อง (0.81.0) | kit ที่สร้างไว้ก่อนยังไม่มี `action` ใน `FormField` สั่ง `/mflow:theme update components` แล้วแก้แต่ละหน้าตามรายการ gap ด้วย `/mflow:screen <name> <what>` ยังไม่เคยสร้างผ่าน `/mflow:theme` ใน session จริง |
 | งานที่ไม่ได้ทำผ่าน OpenSpec เข้าชุดตรวจได้ (0.80.0) | เพิ่มแถวด้วย `node <plugin>/scripts/pending.mjs add <ชื่อ> --level <full, short หรือ skip> --why <เหตุผล> --branch <branch>` branch ต้อง merge ด้วย merge commit ถ้าลบ branch ไปแล้วใส่ commit ปลาย branch (parent ที่สองของ merge commit) แทน branch ที่ fast-forward เข้า main ยังหาไม่เจอ |
 | bot ของ claude ทำงาน test ได้ (0.79.2) | automation ที่สร้างไว้ก่อนยังใช้ prompt เดิมที่สั่ง `/mflow:test-pr` และคืนงานทุกรอบ สั่ง `node <plugin>/scripts/bots.mjs apply --home <state>` ใหม่หนึ่งครั้งเพื่ออัปเดต prompt |
 | ปุ่มของแถวอยู่คอลัมน์แรก (0.79.1) | kit ที่สร้างไว้ก่อนยังวางปุ่มของแถวไว้คอลัมน์ท้าย สั่ง `/mflow:theme update components` แล้วย้ายแต่ละหน้าตามรายการ gap ด้วย `/mflow:screen <name> <what>` |

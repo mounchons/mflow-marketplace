@@ -343,6 +343,15 @@ test("kick starts the project's next job by priority; a blocked job's question i
   } finally {
     o.cleanup();
   }
+  // BanchiDesk 2026-12-18: the user paused mflow-e2e, yet each passed E2E job kicked the next one.
+  const q = fakeOrca({ calls: [], automations: [{ id: "a-fix", name: "mflow fix P claude" }], runs: {}, terminals: [], bots: [{ name: "mflow-fix", paused: true }, { name: "mflow-review", paused: false }] });
+  try {
+    const k = kick(home, { project: "P" }, { codexHome: path.join(home, "none") });
+    assert.equal(k.started, false, "a kind whose bot is paused is not kicked");
+    assert.equal(q.calls().filter((c) => c[1] === "run").length, 0);
+  } finally {
+    q.cleanup();
+  }
   const nv = needsYou(loadConfig(home), "fix");
   assert.equal(nv.length, 1);
   assert.equal(nv[0].job, "F1");

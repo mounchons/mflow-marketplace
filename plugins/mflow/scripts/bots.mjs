@@ -698,10 +698,18 @@ export function kick(home, { project, skipKind }, opts = {}) {
   const p = cfg.projects[project];
   if (!p) return { started: false, reason: `${project} is not in bots.json` };
   const autos = mflowAutomations();
+  // A kind whose bot the user paused in Orca starts nothing here either (BanchiDesk 2026-12-18: mflow-e2e paused, yet
+  // each E2E job that passed started the next by kick, 16 in a row). Orca skips a paused bot's rounds; kick is the
+  // other way in, so it asks too. An orca without `bot list` pauses nothing.
+  let paused = new Set();
+  try {
+    paused = new Set((orca(["bot", "list"]).bots || []).filter((b) => b.paused).map((b) => b.name));
+  } catch {}
   for (const kind of PRIORITY) {
     // A run that failed does not start its own kind again at once: a failure that comes back each time (BanchiDesk
     // 2026-11-30: a checks worktree path too long) would start a run every half minute. That kind waits for its round.
     if (kind === skipKind) continue;
+    if (paused.has(`mflow-${kind}`)) continue;
     for (const s of p.kinds[kind] || []) {
       if (!ready(home, { project, kind, as: s.agent }, opts).ok) continue;
       const a = autos.find((x) => x.name === automationName(kind, project, s.agent));
